@@ -136,6 +136,54 @@ nav .btn{min-height:40px;padding:0 18px;font-size:14.5px}
 .marq span{display:inline-flex;align-items:center;gap:40px}
 .marq span::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--pulse)}
 @keyframes mq{to{transform:translateX(-100%)}}
+/* ---- cinematic floating hero: Wuthering-Waves-style resonance stage, AR/VR depth ---- */
+nav:not(.solid){--ink:#eef0ff;--mute:#c4c8f5;--ind:#7fe3ff;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.28)}
+.hero{--ink:#eef0ff;--mute:#aeb3e6;--ind:#7fe3ff;--line:rgba(150,170,255,.28);--card:rgba(18,16,48,.62);--acc2:#ff8fb1;--r1:rgba(127,227,255,.45);--glow:127,227,255;--ringc:127,227,255;color:var(--ink);
+ background:radial-gradient(900px 620px at 50% 40%,rgba(110,80,255,.38),transparent 65%),radial-gradient(700px 500px at 88% 95%,rgba(255,61,94,.2),transparent 65%),linear-gradient(180deg,#07061a,#0d0a2e 60%,#150b36);
+ min-height:100svh;display:grid;place-items:center;padding:84px max(5vw,16px) 76px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .ecg{position:absolute;left:0;right:0;bottom:0;height:64px;margin:0;opacity:.55}
+.hgrid{width:100%;min-height:0;position:static;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+.hcopy{position:relative;z-index:2;max-width:820px;transform:perspective(1400px) rotateY(calc(var(--mx,0)*7deg)) rotateX(calc(var(--my,0)*-5deg));transition:transform .35s ease-out}
+.hcopy .fl{display:flex;flex-direction:column;align-items:center;animation:levit 7s ease-in-out infinite}
+@keyframes levit{50%{transform:translateY(-12px)}}
+.hero h1{font-size:clamp(38px,4.7vw,66px);text-shadow:0 0 44px rgba(var(--glow),.28)}
+.hero .hsub{margin:16px auto 22px;font-size:clamp(16px,1.3vw,18px);max-width:38em}.hero .hstat{margin-top:26px}
+.hero .hbtn,.hero .hstat{justify-content:center}
+.hero .hstat{gap:clamp(20px,4vw,48px)}
+.hero .rot{text-align:center}
+.hero .pill{margin-bottom:18px;backdrop-filter:blur(8px)}
+.hero .btn.gh{border-color:rgba(var(--glow),.55)}
+/* holographic emblem: gyroscope rings in real 3D plus resonance ripples */
+.holo{position:relative;width:128px;height:128px;margin:14px auto 22px;display:grid;place-items:center;perspective:760px;animation:levit 5s ease-in-out -1s infinite}
+.holo .g{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(var(--ringc),.75);box-shadow:0 0 18px rgba(var(--ringc),.35),inset 0 0 14px rgba(var(--ringc),.2);animation:gyx 8s linear infinite}
+.holo .g::after{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#fff;box-shadow:0 0 12px 3px rgba(var(--ringc),.9)}
+.holo .g2{inset:-16px;animation-name:gyy;animation-duration:11s;border-style:dashed;border-color:rgba(var(--ringc),.55)}
+.holo .g3{inset:-34px;animation-name:gyz;animation-duration:15s;border-color:rgba(255,143,177,.5);box-shadow:none}
+.holo .g3::after{background:#ff8fb1;box-shadow:0 0 12px 3px rgba(255,143,177,.9)}
+@keyframes gyx{from{transform:rotateX(0) rotateY(24deg)}to{transform:rotateX(360deg) rotateY(24deg)}}
+@keyframes gyy{from{transform:rotateY(0) rotateX(-20deg)}to{transform:rotateY(360deg) rotateX(-20deg)}}
+@keyframes gyz{from{transform:rotateZ(30deg) rotateX(68deg) rotateZ(0)}to{transform:rotateZ(30deg) rotateX(68deg) rotateZ(360deg)}}
+.holo .wave{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:1px solid rgba(var(--ringc),.7);opacity:0;animation:wave 4s cubic-bezier(.2,.6,.3,1) infinite;pointer-events:none}
+.holo .wave.w2{animation-delay:2s}
+@keyframes wave{0%{transform:scale(.5);opacity:.8}100%{transform:scale(5.5);opacity:0}}
+.holo .chipc{width:70px;height:70px;border-radius:18px}
+.holo .chipc svg{width:38px}
+.holo .chipc::before,.holo .chipc::after{left:10px;right:10px;height:6px}
+/* floating AR cards: glass, tilted toward the centre, parallax by cursor */
+.fc{transform:translate(calc(var(--mx,0)*var(--z)*2.6px),calc(var(--my,0)*var(--z)*2.6px)) perspective(900px) rotateY(calc(var(--ty,0)*1deg + var(--mx,0)*-10deg)) rotateX(calc(var(--my,0)*8deg));transform-origin:var(--o,50% 50%)}
+.fc>.in{position:relative;overflow:hidden;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:rgba(var(--glow),.38);box-shadow:0 0 0 1px rgba(var(--glow),.08),0 24px 60px -22px rgba(var(--glow),.5)}
+.fc>.in::before{content:"";position:absolute;inset:5px;pointer-events:none;background:
+ linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 0 0/12px 1.5px,linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 0 0/1.5px 12px,
+ linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 100% 0/12px 1.5px,linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 100% 0/1.5px 12px,
+ linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 0 100%/12px 1.5px,linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 0 100%/1.5px 12px,
+ linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 100% 100%/12px 1.5px,linear-gradient(rgb(var(--glow)),rgb(var(--glow))) 100% 100%/1.5px 12px;background-repeat:no-repeat;opacity:.7}
+.fc>.in::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-130%);animation:holo 5.5s ease-in-out infinite;animation-delay:var(--dl)}
+@keyframes holo{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.lv{color:#6ee7a8}
+@media(min-width:1001px){.orbit{position:absolute;inset:0;height:auto;pointer-events:none;z-index:1}}
+@media(min-width:1001px) and (max-width:1279px){.fc{scale:.74}.fc.b{display:none}.hcopy{max-width:640px}}
+@media(prefers-reduced-motion:reduce){.hcopy .fl,.holo,.holo .g,.holo .wave,.fc>.in::after{animation:none}.holo .wave{display:none}}
 /* assembly */
 .asm{height:600vh;position:relative;background:var(--soft)}
 .stick{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:24px;padding:84px max(5vw,16px) 28px;max-width:1440px;margin-inline:auto}
@@ -303,6 +351,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 [data-skin=hud] .cmp i,[data-skin=hud] .cmp i::after,[data-skin=hud] .lr i,[data-skin=hud] .lr i::after{border-radius:0}
 [data-skin=hud].js .rv,[data-skin=hud].js .rv.zm{transform:none;opacity:1;clip-path:inset(0 100% 0 0)}
 [data-skin=hud].js .rv.in{clip-path:inset(0 0 0 0)}
+[data-skin=hud] .hero{--ink:#ecebe6;--mute:#a4a8ae;--ind:#3cc7d6;--acc2:#c9a24a;--card:rgba(17,20,25,.7);--line:rgba(236,235,230,.25);--glow:60,199,214;--ringc:201,162,74;--r1:rgba(201,162,74,.5);
+ background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 1px,transparent 1px 16px),radial-gradient(820px 560px at 50% 42%,rgba(60,199,214,.2),transparent 65%),linear-gradient(180deg,#0a0c0f,#12161b)}
+[data-skin=hud] .holo .g3{border-color:rgba(60,199,214,.6)}
+[data-skin=hud] .holo .g3::after{background:#3cc7d6;box-shadow:0 0 12px 3px rgba(60,199,214,.9)}
+[data-skin=hud] .holo .chipc{border-radius:6px}
+[data-skin=hud] .fc>.in::before{background-image:none}
 #warp{position:fixed;inset:0;z-index:100;pointer-events:none;display:none;background:#15171c;color:#e9e7e0;place-items:center;overflow:hidden}
 #warp::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(201,162,74,.18) 0 1px,transparent 1px 14px)}
 #warp b{position:relative;font:700 clamp(22px,3vw,34px) "Chakra Petch",sans-serif;display:flex;align-items:center;gap:14px}
@@ -338,12 +392,14 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 </nav>
 
 <header class="hero" id="top">
- <div class="blob a"></div><div class="blob b"></div><div class="dots"></div>
+ <div class="blob a"></div><div class="blob b"></div><div class="dots"></div><canvas id="fx" aria-hidden="true"></canvas>
  <div class="hudfx" aria-hidden="true"><div class="scan"></div><div class="frame"><i></i><i></i><i></i><i></i></div><div class="ret" id="ret"></div></div>
  <div class="hgrid">
-  <div>
+  <div class="hcopy"><div class="fl">
+   <div class="holo" aria-hidden="true"><i class="g g1"></i><i class="g g2"></i><i class="g g3"></i><i class="wave"></i><i class="wave w2"></i>
+    <div class="chipc"><svg viewBox="0 0 30 30"><path d="M3 16h6l2.5-7 4.5 13 3-10 2.5 4H28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
    <span class="pill"><b>New</b><span class="scr-t">Two-arm drift test now runs in the core</span></span>
-   <h1>Your pulse,<br><span class="rot" id="rot"><span class="on">filtered</span><span>timed</span><span>scored</span><span>streamed</span></span><br>in silicon.</h1>
+   <h1>Your pulse,<br><span class="rot" id="rot"><span class="on">filtered</span><span>timed</span><span>scored</span><span>streamed</span></span> in silicon.</h1>
    <p class="hsub">NeuroPulse is an FPGA that reads a wrist PPG sensor and two motion sensors, cancels motion noise with an adaptive filter in hardware, and reports heart rate, rhythm regularity and arm drift in real time.</p>
    <div class="hbtn"><a class="btn pri" href="#build-it">Watch it assemble</a><a class="btn gh" href="#armtest">Run the arm test</a></div>
    <div class="hstat">
@@ -351,33 +407,29 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
     <div><b>50 MHz</b><span>timing met, +4.012 ns slack</span></div>
     <div><b data-n="0">0</b><span>processors in the loop</span></div>
    </div>
-  </div>
+  </div></div>
   <div class="orbit" id="orbit">
-   <div class="core" aria-hidden="true">
-    <svg class="rings" viewBox="0 0 370 370"><circle class="r1" cx="185" cy="185" r="170"/><rect class="r3" x="70" y="70" width="230" height="230" transform="rotate(45 185 185)"/><circle class="r2" cx="185" cy="185" r="140"/><circle class="r3" cx="185" cy="185" r="118"/></svg>
-    <div class="chipc"><svg viewBox="0 0 30 30"><path d="M3 16h6l2.5-7 4.5 13 3-10 2.5 4H28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-   </div>
-   <div class="fc" style="left:0;top:4%;--z:-14;--dl:.2s"><div class="in" style="width:250px">
+   <div class="fc" style="left:3%;top:15%;--z:-14;--dl:.2s;--ty:24;--o:0 50%"><div class="in" style="width:250px">
     <div class="lab">Heart rate <span class="lv">Live</span></div>
     <div class="val"><span id="hbpm">72</span><small>BPM</small></div>
     <div class="spark"><svg viewBox="0 0 400 44" preserveAspectRatio="none"><path id="sp1" fill="none" style="stroke:var(--pulse)" stroke-width="2.2" stroke-linejoin="round"/></svg></div>
    </div></div>
-   <div class="fc" style="right:0;top:0;--z:12;--dl:.45s"><div class="in" style="width:250px">
+   <div class="fc" style="right:3%;top:11%;--z:12;--dl:.45s;--ty:-24;--o:100% 50%"><div class="in" style="width:250px">
     <div class="lab">Arm-drift test <span class="tick" id="hcd">10 s</span></div>
     <div class="cd"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" style="stroke:var(--line)" stroke-width="6"/><circle class="ring2" cx="29" cy="29" r="24" fill="none" stroke-width="6" stroke-dasharray="150.8" transform="rotate(-90 29 29)"/></svg>
      <div class="lr"><span>Left arm</span><i style="--w:34%;--c:var(--ind)"></i><span>Right arm</span><i style="--w:40%;--c:var(--lav)"></i></div></div>
    </div></div>
-   <div class="fc x" style="left:2%;bottom:12%;--z:18;--dl:.7s"><div class="in" style="width:270px">
+   <div class="fc x" style="left:5%;bottom:15%;--z:18;--dl:.7s;--ty:18;--o:0 50%"><div class="in" style="width:270px">
     <div class="lab">Motion noise <span class="tick">NLMS · 4 taps</span></div>
     <div class="spark slow" style="height:34px"><svg viewBox="0 0 400 34" preserveAspectRatio="none"><path id="sp2" fill="none" stroke="rgba(255,61,94,.55)" stroke-width="1.6"/></svg></div>
     <div class="spark slow" style="height:34px;margin-top:0"><svg viewBox="0 0 400 34" preserveAspectRatio="none"><path id="sp3" fill="none" style="stroke:var(--ind)" stroke-width="2.2"/></svg></div>
    </div></div>
-   <div class="fc" style="right:4%;bottom:16%;--z:-10;--dl:.95s"><div class="in" style="width:220px">
+   <div class="fc" style="right:5%;bottom:17%;--z:-10;--dl:.95s;--ty:-18;--o:100% 50%"><div class="in" style="width:220px">
     <div class="lab">ESP32 BLE <span class="lv">Streaming</span></div>
     <div class="val" style="font-size:22px"><span id="hfr">0</span><small>frames</small></div>
     <div class="tick">49 bytes every 0.2 s</div>
    </div></div>
-   <div class="fc x" style="left:36%;top:-2%;--z:8;--dl:1.15s"><div class="in" style="padding:10px 14px">
+   <div class="fc x b" style="left:calc(50% + 190px);top:19%;--z:8;--dl:1.15s"><div class="in" style="padding:10px 14px">
     <div class="lab" style="gap:10px;color:var(--ink)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#22c55e"/><path d="M5 9.5l2.6 2.5L13 6.5" fill="none" stroke="#fff" stroke-width="2"/></svg>Timing met at 50 MHz</div>
    </div></div>
   </div>
@@ -587,8 +639,33 @@ $('sp3').setAttribute('d',beatPath(400,34,8,.55));
 let fr=0,hb=72;
 if(!calm){setInterval(()=>{fr++;$('hfr').textContent=fr.toLocaleString('en-US')},200);setInterval(()=>{hb=Math.max(68,Math.min(77,hb+Math.round((Math.random()-.5)*3)));$('hbpm').textContent=hb},1600);
  let c=10;setInterval(()=>{c=c<=1?10:c-1;$('hcd').textContent=c+' s'},1000);}
-hero.addEventListener('pointermove',e=>{if(calm)return;const r=hero.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;orbit.style.setProperty('--mx',(x/r.width-.5).toFixed(3));orbit.style.setProperty('--my',(y/r.height-.5).toFixed(3));ret.style.setProperty('--rx',x+'px');ret.style.setProperty('--ry',y+'px')});
-hero.addEventListener('pointerleave',()=>{orbit.style.setProperty('--mx',0);orbit.style.setProperty('--my',0);ret.style.setProperty('--rx','-200px');ret.style.setProperty('--ry','-200px')});
+hero.addEventListener('pointermove',e=>{if(calm)return;const r=hero.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;hero.style.setProperty('--mx',(x/r.width-.5).toFixed(3));hero.style.setProperty('--my',(y/r.height-.5).toFixed(3));ret.style.setProperty('--rx',x+'px');ret.style.setProperty('--ry',y+'px')});
+hero.addEventListener('pointerleave',()=>{hero.style.setProperty('--mx',0);hero.style.setProperty('--my',0);ret.style.setProperty('--rx','-200px');ret.style.setProperty('--ry','-200px')});
+
+/* ---------- hero depth field: perspective floor grid + parallax motes (canvas) ---------- */
+{const cv=$('fx'),g=cv.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,mx=0,my=0,tx=0,ty=0,on=true,last=0;
+const pts=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),z:.2+Math.random()*.8,s:Math.random()*6.28,k:Math.random()}));
+const size=()=>{const d=Math.min(devicePixelRatio||1,2),r=hero.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)};
+hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();tx=(e.clientX-r.left)/r.width-.5;ty=(e.clientY-r.top)/r.height-.5});
+hero.addEventListener('pointerleave',()=>{tx=ty=0});
+const draw=t=>{const dt=Math.min(50,t-last)||16;last=t;mx+=(tx-mx)*.06;my+=(ty-my)*.06;
+ const hud=root.dataset.skin==='hud',c1=hud?'60,199,214':'127,227,255',c2=hud?'201,162,74':'255,143,177';
+ g.clearRect(0,0,W,H);
+ const hz=H*.66,vx=W/2-mx*70;
+ const gr=g.createLinearGradient(0,hz-60,0,hz+30);gr.addColorStop(0,'rgba('+c1+',0)');gr.addColorStop(.7,'rgba('+c1+',.16)');gr.addColorStop(1,'rgba('+c1+',0)');g.fillStyle=gr;g.fillRect(0,hz-60,W,90);
+ g.lineWidth=1;
+ for(let i=-16;i<=16;i++){const a=.22*(1-Math.abs(i)/17);g.strokeStyle='rgba('+c1+','+a+')';g.beginPath();g.moveTo(vx+i*10,hz);g.lineTo(vx+i*W*.12,H);g.stroke()}
+ const sp=reduce?0:(t/2600)%1;
+ for(let k=0;k<14;k++){const p=(k+sp)/14,y=hz+(H-hz)*p*p*p;g.strokeStyle='rgba('+c1+','+(.05+p*.3)+')';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ for(const p of pts){if(!reduce){p.y-=dt*p.z*.000035;p.x+=Math.sin(t/2400+p.s)*.00004*p.z;if(p.y<-.03){p.y=1.03;p.x=Math.random()}}
+  const x=p.x*W-mx*90*p.z,y=p.y*H-my*50*p.z,r=.7+p.z*2.2,a=(.25+.5*Math.sin(t/700+p.s)**2)*p.z;
+  g.fillStyle='rgba('+(p.k>.78?c2:c1)+','+a.toFixed(2)+')';g.shadowColor='rgba('+(p.k>.78?c2:c1)+',.9)';g.shadowBlur=8*p.z;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
+ g.shadowBlur=0};
+const loop=t=>{if(on)draw(t);requestAnimationFrame(loop)};
+size();new ResizeObserver(()=>{size();if(reduce)draw(0)}).observe(hero);
+if('IntersectionObserver' in window)new IntersectionObserver(e=>{on=e[0].isIntersecting}).observe(hero);
+if(reduce)draw(0);else requestAnimationFrame(loop)}
 const mq=$('mq');mq.parentElement.appendChild(mq.cloneNode(true));
 
 /* ---------- skin toggle ---------- */
