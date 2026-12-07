@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroPulse FPGA Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a SaaS-grade launch page for an engineering prototype; lively motion, exact facts, honest scope
+   IDEA a product launch: soft daylight hero of floating live UI cards around a glowing chip; a second "Resonance" skin turns it into a clean sci-fi HUD
+   PICTURE hero orbit of live cards; scroll-pinned isometric assembly; isometric hub; two-arm drift test with an LCD; phone running the NLMS filter
+   COLOUR standard: white, lavender-to-blush gradient, indigo #2a17c9, LED red #ff3d5e. Resonance: stone #f3f2ee, charcoal #15171c, gold #c9a24a, cyan #3cc7d6
+   TYPE Sora + Inter standard; Chakra Petch + Inter in Resonance; JetBrains Mono for code and the LCD
+   LAYOUT hero copy left, orbit right above 1000px; centred copy with the orbit beneath it to 600px; stacked cards on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c0a1f);--soft:light-dark(#f4f2fd,#141032);--ink:light-dark(#17123f,#eeecff);--mute:light-dark(#5d5880,#aaa5d8);
+--ind:light-dark(#2a17c9,#8a7bff);--deep:light-dark(#19124f,#19124f);--lav:light-dark(#b4aff3,#4a3fa8);--line:light-dark(#e3dff7,#2a2454);
+--pulse:#ff3d5e;--card:light-dark(#ffffff,#18133a);--code:light-dark(#f8f7fe,#110d29);--acc2:light-dark(#d14d8a,#ff8aa0);
+--hA:light-dark(#fbfaff,#0f0c26);--hB:light-dark(#ece8ff,#1b1450);--hC:light-dark(#ffe6ee,#3a1230);
+--btn:linear-gradient(135deg,#4b36e0,#2a17c9);--btnInk:#fff;--disp:Sora;--r:20px;
+--wh1:#ffffff;--wh2:#dcd7fb;--wh3:#bdb5f6;--st1:#6d5cf0;--st2:#4b36e0;--st3:#3a26c9;--pc1:#4b36e0;--pc2:#2a17c9;--pc3:#1d0f99;
+--pu1:#8b5cf6;--pu2:#6d3fd8;--pu3:#5a2fc0;--bl1:#3d7bf2;--bl2:#2a5fd0;--bl3:#1f4bb0;--ch1:#2b2463;--ch2:#19124f;--ch3:#110c38;
+--ld1:#2a17c9;--ld2:#1d0f99;--ld3:#150a73;--lwin:#3a26e0;--inset:#ebe8fd;--cell:#8a7bff;--wire:#b4aff3;--dotc:#2a17c9;--shc:#2a17c9;
+--fig1:#5a48e0;--fig2:#3a26c9;--fig3:#b4aff3;--sens:#3d7bf2;--r1:rgba(42,23,201,.28);--r2:rgba(255,61,94,.6);--r3:rgba(42,23,201,.16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-skin=hud]{--bg:light-dark(#f3f2ee,#0d0f13);--soft:light-dark(#e9e8e3,#14171c);--ink:light-dark(#15171c,#ecebe6);--mute:light-dark(#5c6068,#9ea2aa);
+--ind:light-dark(#17808b,#3cc7d6);--deep:#15171c;--lav:light-dark(#c9a24a,#c9a24a);--line:light-dark(#d4d2cb,#2a2e35);--pulse:#e0465a;
+--card:light-dark(#fbfaf7,#161a20);--code:light-dark(#f7f6f2,#111419);--acc2:#c9a24a;
+--hA:light-dark(#f6f5f1,#0d0f13);--hB:light-dark(#ecebe5,#151920);--hC:light-dark(#e6efee,#10211f);
+--btn:linear-gradient(135deg,#d9b866,#b8913a);--btnInk:#15171c;--disp:"Chakra Petch";--r:0px;
+--wh1:#f7f6f2;--wh2:#dcdad3;--wh3:#c2c0b8;--st1:#353942;--st2:#24272d;--st3:#16181d;--pc1:#2a3138;--pc2:#1d2328;--pc3:#13171b;
+--pu1:#d9b866;--pu2:#b8913a;--pu3:#94742c;--bl1:#5fd6e3;--bl2:#3cc7d6;--bl3:#2aa3b0;--ch1:#2b2e35;--ch2:#1b1d22;--ch3:#111317;
+--ld1:#f7f6f2;--ld2:#dcdad3;--ld3:#c2c0b8;--lwin:#15171c;--inset:#e2e1db;--cell:#3cc7d6;--wire:#c9a24a;--dotc:#17808b;--shc:#15171c;
+--fig1:#2b2e35;--fig2:#16181d;--fig3:#d9d8d2;--sens:#c9a24a;--r1:rgba(21,23,28,.35);--r2:rgba(201,162,74,.9);--r3:rgba(60,199,214,.45)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;transition:background .3s}
+h1,h2,h3{font-family:var(--disp),Sora,system-ui,sans-serif;line-height:1.05;letter-spacing:-.025em;text-wrap:balance;margin:0}
+h2{font-size:clamp(30px,4.2vw,50px);font-weight:700;max-width:20ch}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+p{margin:0 0 1em;max-width:64ch}
+a{color:inherit}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+.band{padding-block:clamp(56px,8vw,120px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.lede{font-size:19px;color:var(--mute);margin-top:16px}
+.soft{background:var(--soft)}
+.fine{font-size:13.5px;color:var(--mute);margin:0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--pulse);outline-offset:2px}
+/* nav */
+#prog{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--pulse),var(--lav));transform-origin:0 50%;transform:scaleX(0);z-index:40}
+nav{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:8px 22px;padding:12px max(5vw,16px);color:var(--ink);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+nav.solid{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+nav .mark{font:800 18px var(--disp),Sora,sans-serif;display:flex;align-items:center;gap:10px;margin-right:auto;text-decoration:none}
+nav .mark svg{width:30px;height:30px}
+nav .mark rect{fill:var(--pc1)}
+nav a.l{text-decoration:none;color:var(--mute);font-weight:500;font-size:15px;padding:8px 0}
+nav a.l:hover,nav a.l:focus-visible{color:var(--ind)}
+.skin{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 6px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.skin .tg{width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;transition:background .3s}
+.skin .tg::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .35s cubic-bezier(.5,1.6,.4,1),border-radius .3s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.skin[aria-pressed=true] .tg{background:#c9a24a}
+.skin[aria-pressed=true] .tg::after{transform:translateX(14px) rotate(45deg);border-radius:2px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border-radius:99px;font:600 15.5px Inter,sans-serif;text-decoration:none;position:relative;overflow:hidden;cursor:pointer;border:0;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.pri{background:var(--btn);color:var(--btnInk);box-shadow:0 12px 30px -14px rgba(75,54,224,.8)}
+.btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-100%);animation:shine 3.2s infinite}
+.btn.gh{color:var(--ink);border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);background:color-mix(in srgb,var(--card) 60%,transparent)}
+nav .btn{min-height:40px;padding:0 18px;font-size:14.5px}
+@keyframes shine{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+/* hero */
+.hero{background:radial-gradient(900px 560px at 85% 8%,var(--hC),transparent 62%),radial-gradient(900px 620px at 5% -5%,var(--hB),transparent 60%),linear-gradient(180deg,var(--hA),var(--bg));position:relative;overflow:hidden;padding:104px max(5vw,16px) 0}
+.blob{position:absolute;border-radius:50%;pointer-events:none}
+.blob.a{width:640px;height:640px;left:-200px;top:-240px;background:radial-gradient(circle,color-mix(in srgb,var(--lav) 55%,transparent),transparent 65%);animation:drift 16s ease-in-out infinite alternate}
+.blob.b{width:560px;height:560px;right:-160px;top:80px;background:radial-gradient(circle,rgba(255,61,94,.16),transparent 65%);animation:drift 19s ease-in-out infinite alternate-reverse}
+.dots{position:absolute;inset:0;background-image:radial-gradient(color-mix(in srgb,var(--ind) 22%,transparent) 1px,transparent 1.4px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse at 70% 40%,#000 15%,transparent 65%);mask-image:radial-gradient(ellipse at 70% 40%,#000 15%,transparent 65%)}
+@keyframes drift{0%{transform:translate(0,0)}100%{transform:translate(120px,80px)}}
+.hgrid{position:relative;max-width:1240px;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;min-height:min(80svh,720px)}
+.pill{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;padding:6px 14px 6px 8px;border-radius:99px;background:color-mix(in srgb,var(--card) 75%,transparent);border:1px solid var(--line);margin-bottom:22px}
+.pill b{background:var(--pulse);color:#fff;font-size:12.5px;padding:2px 9px;border-radius:99px}
+.hero h1{font-size:clamp(44px,6.2vw,84px);font-weight:800}
+.rot{display:inline-grid;vertical-align:bottom;overflow:hidden;height:1.08em}
+.rot span{grid-area:1/1;background-image:linear-gradient(90deg,var(--ind),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(105%);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.rot span.on{transform:none}.rot span.out{transform:translateY(-105%)}
+.hsub{font-size:clamp(17px,1.5vw,20px);color:var(--mute);margin:22px 0 30px;max-width:34em}
+.hbtn{display:flex;flex-wrap:wrap;gap:12px}
+.hstat{display:flex;flex-wrap:wrap;gap:28px;margin-top:36px}
+.hstat div{display:grid}
+.hstat b{font:800 28px var(--disp),Sora,sans-serif;white-space:nowrap;color:var(--ink)}
+.hstat span{font-size:14px;color:var(--mute)}
+.orbit{position:relative;height:560px}
+.core{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;display:grid;place-items:center}
+.core svg.rings{position:absolute;inset:-90px;width:370px;height:370px}
+.rings circle,.rings rect{fill:none;transform-origin:185px 185px}
+.r1{stroke:var(--r1);stroke-dasharray:4 10;animation:spin 40s linear infinite}
+.r2{stroke:var(--r2);stroke-dasharray:60 300;stroke-width:2;animation:spin 7s linear infinite}
+.r3{stroke:var(--r3);stroke-dasharray:2 6;animation:spin 60s linear infinite reverse}
+.rings rect{display:none}
+.chipc{width:128px;height:128px;border-radius:30px;background:linear-gradient(145deg,var(--pc1),var(--pc3));box-shadow:0 0 0 10px color-mix(in srgb,var(--pc1) 14%,transparent),0 30px 70px -10px color-mix(in srgb,var(--pc1) 55%,transparent);display:grid;place-items:center;position:relative;animation:glow 2.4s ease-in-out infinite}
+.chipc svg{width:70px}
+.chipc::before,.chipc::after{content:"";position:absolute;left:14px;right:14px;height:8px;background:repeating-linear-gradient(90deg,#f7d27a 0 5px,transparent 5px 11px)}
+.chipc::before{top:-10px}.chipc::after{bottom:-10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{50%{box-shadow:0 0 0 16px color-mix(in srgb,var(--pc1) 8%,transparent),0 30px 90px 0 rgba(255,61,94,.3)}}
+.fc{position:absolute;transform:translate(calc(var(--mx,0)*var(--z)*1px),calc(var(--my,0)*var(--z)*1px));transition:transform .25s ease-out}
+.fc>.in{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 24px 50px -24px rgba(42,23,201,.35);animation:pop .8s cubic-bezier(.2,.9,.25,1.2) both,bob 6s ease-in-out infinite;animation-delay:var(--dl),calc(var(--dl) + .8s)}
+@keyframes pop{0%{opacity:0;transform:translateY(30px) scale(.85)}100%{opacity:1;transform:none}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.fc .lab{font-size:12.5px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px;justify-content:space-between}
+.fc .val{font:800 30px/1.1 var(--disp),Sora,sans-serif;font-variant-numeric:tabular-nums}
+.fc .val small{font-size:13px;color:var(--mute);font-weight:600;margin-left:3px}
+.lv{display:inline-flex;align-items:center;gap:6px;color:#18794e;font-size:12px}
+.lv::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;animation:ping 1.4s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}100%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
+.spark{width:100%;height:44px;overflow:hidden;position:relative;margin-top:6px}
+.spark svg{position:absolute;left:0;top:0;height:100%;width:200%;animation:slide 3s linear infinite}
+.spark.slow svg{animation-duration:5s}
+@keyframes slide{to{transform:translateX(-50%)}}
+.cd{display:flex;align-items:center;gap:12px}
+.cd svg{width:58px;height:58px;flex:none}
+.cd .ring2{stroke:var(--ind);animation:count 10s linear infinite}
+@keyframes count{from{stroke-dashoffset:0}to{stroke-dashoffset:150.8}}
+.lr{display:grid;gap:5px;font-size:12.5px;width:120px}
+.lr i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.lr i::after{content:"";display:block;height:100%;width:var(--w);background:var(--c);border-radius:3px;animation:fill 10s ease-in-out infinite}
+@keyframes fill{0%{width:0}80%,100%{width:var(--w)}}
+.tick{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--ind);white-space:nowrap}
+.ecg{position:relative;height:80px;margin-top:6px}
+.ecg svg{position:absolute;inset:0;width:100%;height:100%}
+.ecg path{stroke:var(--pulse);stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw 4s linear infinite;opacity:.7}
+@keyframes draw{70%{stroke-dashoffset:0;opacity:.7}100%{stroke-dashoffset:0;opacity:0}}
+.hudfx{display:none}
+.marq{background:var(--deep);color:#d8d4ff;overflow:hidden;padding:16px 0;white-space:nowrap}
+.marq div{display:inline-flex;gap:40px;padding-right:40px;animation:mq 34s linear infinite;font:600 15px var(--disp),Sora,sans-serif}
+.marq span{display:inline-flex;align-items:center;gap:40px}
+.marq span::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--pulse)}
+@keyframes mq{to{transform:translateX(-100%)}}
+/* assembly */
+.asm{height:600vh;position:relative;background:var(--soft)}
+.stick{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:24px;padding:84px max(5vw,16px) 28px;max-width:1440px;margin-inline:auto}
+.copy{display:flex;flex-direction:column;justify-content:center;gap:20px}
+.copy h2{color:var(--ind)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px;border-left:2px solid var(--line)}
+.steps li{padding:7px 0 7px 18px;position:relative;color:var(--mute);transition:color .3s}
+.steps li::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:2px;background:var(--ind);transform:scaleY(0);transition:transform .35s}
+.steps li b{font:600 16px var(--disp),Sora,sans-serif;display:block;color:inherit}
+.steps li span{display:block;font-size:14.5px;line-height:1.5;max-height:0;overflow:hidden;opacity:0;transition:max-height .45s,opacity .35s,margin .35s}
+.steps li.on{color:var(--ink)}
+.steps li.on::before{transform:none}
+.steps li.on b{color:var(--ind)}
+.steps li.on span{max-height:120px;opacity:1;margin-top:4px}
+.scene{position:relative}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scene polygon,.hub polygon{stroke:rgba(25,18,79,.22);stroke-width:.7;stroke-linejoin:round}
+.bub{position:absolute;left:50%;top:9%;transform:translate(-50%,10px) scale(.9);opacity:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 18px 40px -18px rgba(42,23,201,.45);transition:opacity .5s,transform .5s;white-space:nowrap}
+.bub.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.bub .h{width:12px;height:12px;border-radius:50%;background:var(--pulse);animation:beat 1s infinite}
+.bub b{font:800 26px var(--disp),Sora,sans-serif;font-variant-numeric:tabular-nums}
+.bub small{color:var(--mute);font-size:14px}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.35)}30%{transform:scale(1)}}
+@keyframes ring{0%{transform:scale(.6);opacity:.7}100%{transform:scale(2.1);opacity:0}}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 2.4s infinite ease-out}
+.ring.b{animation-delay:.8s}.ring.c{animation-delay:1.6s}
+/* hub */
+.hub{position:relative;margin-top:28px;aspect-ratio:1000/600}
+.hub svg{position:absolute;inset:0;width:100%;height:100%}
+.tl{position:absolute;transform:translate(-50%,0);text-align:center;font-size:14px;line-height:1.3;white-space:nowrap;background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:10px;box-shadow:0 10px 24px -16px rgba(42,23,201,.5)}
+.tl b{display:block;font:600 14px var(--disp),Sora,sans-serif;color:var(--ind)}
+@keyframes hcb{0%,100%{opacity:1}50%{opacity:.35}}
+.flow{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.flow li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.flow li:hover{transform:translateY(-6px);border-color:var(--lav);box-shadow:0 22px 40px -24px rgba(42,23,201,.55)}
+.flow .k{font:500 12px "JetBrains Mono",monospace;color:var(--ind);overflow-wrap:anywhere}
+.flow h3{margin:6px 0 8px;font-size:18px}
+.flow p{font-size:14.5px;color:var(--mute);margin:0}
+.flow .new{display:inline-block;font:600 11.5px Inter,sans-serif;color:#fff;background:var(--pulse);border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px;letter-spacing:0}
+/* arm test */
+.arm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:36px}
+.lcd{background:#1d3b12;border-radius:16px;padding:14px;box-shadow:inset 0 0 0 6px #10240a,0 20px 40px -24px rgba(0,0,0,.6);max-width:520px}
+.lcd pre{margin:0;background:#9ccf3e;color:#14280a;border-radius:6px;padding:12px 14px;font:700 clamp(15px,2.4vw,22px)/1.4 "JetBrains Mono",monospace;letter-spacing:.06em;white-space:pre;overflow-x:auto;box-shadow:inset 0 0 18px rgba(0,0,0,.25)}
+.astat{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.astat span{font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.astat span.on{background:var(--ind);color:#fff;border-color:var(--ind)}
+.astat span.bad{background:var(--pulse);color:#fff;border-color:var(--pulse)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid var(--ind);background:transparent;color:var(--ind);cursor:pointer}
+.sw button[aria-pressed=true],.sw button.go{background:var(--ind);color:#fff}
+.body{position:relative;aspect-ratio:1/.78;background:var(--card);border:1px solid var(--line);border-radius:28px;overflow:hidden}
+.body svg{position:absolute;inset:0;width:100%;height:100%}
+/* phone */
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:center}
+.stage{border-radius:32px;background:linear-gradient(150deg,#ddd8ff 0%,#f7d3de 100%);padding:clamp(28px,5vw,56px) 16px;display:grid;place-items:center;position:relative;overflow:hidden}
+.phone{width:min(330px,100%);background:#0f0b26;border-radius:46px;padding:12px;box-shadow:0 40px 70px -30px rgba(25,18,79,.6);position:relative}
+.scr{background:#fff;color:#17123f;border-radius:36px;overflow:hidden;padding:16px 16px 18px}
+.sbar{display:flex;justify-content:space-between;font:600 13px Inter,sans-serif;padding:2px 10px 10px}
+.notch{position:absolute;top:20px;left:50%;width:92px;height:24px;margin-left:-46px;background:#0f0b26;border-radius:14px}
+.ah{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.ah b{font:700 17px var(--disp),Sora,sans-serif}
+.conn{font-size:13px;color:#18794e;background:#e3f7ec;padding:3px 10px;border-radius:99px;font-weight:600}
+.big{background:#f4f2fd;border-radius:22px;padding:16px;display:flex;justify-content:space-between;align-items:flex-end}
+.big .n{font:800 56px/1 var(--disp),Sora,sans-serif;color:light-dark(#2a17c9,#2a17c9);font-variant-numeric:tabular-nums}
+.big .n small{font-size:15px;color:#5d5880;font-weight:600;margin-left:4px}
+.chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#e6e2fb;color:#2a17c9;white-space:nowrap}
+.chip.bad{background:#ffe1e7;color:#c5163a}
+.chart{position:relative;height:150px;margin:12px 0;background:#fbfaff;border-radius:18px;border:1px solid #ece9fb}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.mini{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mini div{background:#f4f2fd;border-radius:14px;padding:8px 10px}
+.mini span{display:block;font-size:12px;color:#5d5880}
+.mini b{font:700 16px var(--disp),Sora,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl{display:grid;gap:14px;margin-top:22px}
+.ctl label{display:flex;justify-content:space-between;font-weight:500;gap:8px}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ind);font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--ind);cursor:pointer;background:transparent}
+/* lms */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:32px}
+.eq{background:var(--code);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:0 0 18px;overflow-x:auto;font-size:15px;line-height:1.9}
+.eq .c{color:var(--mute)}
+.params{width:100%;border-collapse:collapse;font-size:15px}
+.params td{padding:10px 8px 10px 0;border-top:1px solid var(--line);vertical-align:top}
+.params td:first-child{font-family:"JetBrains Mono",monospace;font-size:13.5px;width:44%;color:var(--ind)}
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:14px;margin-top:36px}
+.figs div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;transition:transform .25s}
+.figs div:hover{transform:translateY(-4px)}
+.figs b{display:block;font:800 clamp(30px,3.6vw,44px)/1.05 var(--disp),Sora,sans-serif;letter-spacing:-.02em;white-space:nowrap;color:var(--ind)}
+.figs span{font-size:15px;color:var(--mute)}
+.cmp{margin-top:28px;display:grid;gap:12px}
+.cmp div{display:grid;grid-template-columns:200px minmax(0,1fr) 110px;gap:14px;align-items:center;font-size:15px}
+.cmp i{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.cmp i::after{content:"";display:block;height:100%;border-radius:7px;background:var(--c);width:var(--w);transition:width 1.4s cubic-bezier(.2,.7,.2,1) .2s}
+.js .cmp.rv:not(.in) i::after{width:0}
+.cmp b{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.src{font-size:13.5px;color:var(--mute);margin-top:16px;max-width:none}
+/* modules */
+.scroll{overflow-x:auto}
+table.mods{width:100%;border-collapse:collapse;margin-top:32px;font-size:15.5px}
+.mods th{text-align:left;font:600 14px Inter,sans-serif;color:var(--mute);padding:10px 14px 10px 0;border-bottom:2px solid var(--ink)}
+.mods td{padding:13px 14px 13px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.mods td:first-child{font-family:"JetBrains Mono",monospace;font-size:13.5px;white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-weight:600}
+.st::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ind)}
+.st.n{color:var(--pulse)}.st.n::before{background:var(--pulse)}
+.road{list-style:none;padding:0;margin:32px 0 0;display:grid}
+.road li{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;padding:18px 0;border-top:1px solid var(--line)}
+.road li>span{font:600 16px var(--disp),Sora,sans-serif;color:var(--ind)}
+.limit{background:var(--deep);color:#fff}
+.limit p{color:#d8d4ff;margin:0}
+.limit h2{max-width:24ch}
+footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+/* reveal */
+.js .rv{opacity:0;transform:translateY(34px);transition:opacity .75s ease,transform .8s cubic-bezier(.2,.7,.2,1),clip-path .9s cubic-bezier(.7,0,.2,1);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
+.js .rv.zm{transform:scale(.93)}
+.js .rv.zm.in{transform:none}
+
+/* ---------- Resonance HUD skin ---------- */
+[data-skin=hud] body{letter-spacing:.005em}
+[data-skin=hud] h1,[data-skin=hud] h2,[data-skin=hud] h3{letter-spacing:-.01em;font-weight:700}
+[data-skin=hud] h2::before{content:"";display:block;width:56px;height:10px;margin-bottom:16px;background:linear-gradient(90deg,var(--lav) 0 34px,transparent 34px 40px,var(--lav) 40px 44px,transparent 44px 48px,var(--lav) 48px 50px)}
+[data-skin=hud] .hero{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 5%,transparent) 0 1px,transparent 1px 16px),radial-gradient(800px 520px at 78% 30%,var(--hC),transparent 65%),linear-gradient(180deg,var(--hA),var(--hB))}
+[data-skin=hud] .blob,[data-skin=hud] .dots{display:none}
+[data-skin=hud] .hudfx{display:block;position:absolute;inset:0;pointer-events:none}
+.scan{position:absolute;left:0;right:0;height:120px;top:-120px;background:linear-gradient(180deg,transparent,color-mix(in srgb,#3cc7d6 16%,transparent) 85%,color-mix(in srgb,#3cc7d6 60%,transparent) 100%);animation:scan 6s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes scan{0%{transform:translateY(0)}70%,100%{transform:translateY(calc(100vh + 240px))}}
+.frame{position:absolute;inset:86px max(3vw,12px) 18px}
+.frame i{position:absolute;width:26px;height:26px;border:1.5px solid var(--lav)}
+.frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.ret{position:absolute;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);transform:translate(var(--rx,-200px),var(--ry,-200px)) rotate(45deg);transition:transform .18s ease-out}
+.ret::before,.ret::after{content:"";position:absolute;left:50%;top:50%;background:var(--lav)}
+.ret::before{width:6px;height:6px;margin:-3px 0 0 -3px}
+.ret::after{width:90px;height:1px;margin:0 0 0 -45px;opacity:.5}
+[data-skin=hud] .rings rect{display:block}
+[data-skin=hud] .rings circle.r2{stroke-dasharray:24 60}
+[data-skin=hud] .chipc{transform:rotate(45deg);border-radius:6px;background:linear-gradient(145deg,#2a3138,#13171b);box-shadow:0 0 0 1px #c9a24a,0 0 0 10px color-mix(in srgb,#c9a24a 12%,transparent),0 0 70px rgba(60,199,214,.35);animation:none}
+[data-skin=hud] .chipc svg{transform:rotate(-45deg)}
+[data-skin=hud] .chipc svg path{stroke:#3cc7d6}
+[data-skin=hud] .chipc::before,[data-skin=hud] .chipc::after{display:none}
+[data-skin=hud] .rot span{background-image:linear-gradient(90deg,#b8913a,#17808b)}
+[data-skin=hud] .pill,[data-skin=hud] .btn,[data-skin=hud] .skin{border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+[data-skin=hud] .pill b{border-radius:0;background:var(--ink);color:var(--lav)}
+[data-skin=hud] .btn.pri{box-shadow:none}
+[data-skin=hud] .btn.gh{background:transparent;border-color:var(--ink)}
+[data-skin=hud] .fc>.in,[data-skin=hud] .flow li,[data-skin=hud] .figs div,[data-skin=hud] .tl,[data-skin=hud] .eq,[data-skin=hud] .bub,[data-skin=hud] .stage,[data-skin=hud] .body,[data-skin=hud] .astat span,[data-skin=hud] .sw button,[data-skin=hud] .lcd{border-radius:0;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+[data-skin=hud] .fc>.in{box-shadow:none;border-color:color-mix(in srgb,var(--ink) 30%,transparent);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px)}
+[data-skin=hud] .fc .lab::before{content:"";width:7px;height:7px;background:var(--lav);transform:rotate(45deg);flex:none}
+[data-skin=hud] .fc .lab{justify-content:flex-start}
+[data-skin=hud] .fc .lab>:last-child{margin-left:auto}
+[data-skin=hud] .flow li:hover{box-shadow:none;border-color:var(--lav)}
+[data-skin=hud] .flow .new,[data-skin=hud] .st::before{border-radius:0}
+[data-skin=hud] .st::before{transform:rotate(45deg);width:8px;height:8px}
+[data-skin=hud] .stage{background:linear-gradient(150deg,#e6e4dd,#d7e9e8)}
+[data-skin=hud] .marq{background:#15171c;color:#e9e7e0}
+[data-skin=hud] .marq span::after{border-radius:0;transform:rotate(45deg);background:#c9a24a}
+[data-skin=hud] .limit{background:#15171c}
+[data-skin=hud] .limit p{color:#c9c7c0}
+[data-skin=hud] #prog{background:linear-gradient(90deg,#c9a24a,#3cc7d6)}
+[data-skin=hud] .lcd{background:#15171c;box-shadow:inset 0 0 0 1px #c9a24a}
+[data-skin=hud] .lcd pre{background:#0c1d20;color:#5fe3f0;border-radius:0;text-shadow:0 0 8px rgba(60,199,214,.6)}
+[data-skin=hud] .cmp i,[data-skin=hud] .cmp i::after,[data-skin=hud] .lr i,[data-skin=hud] .lr i::after{border-radius:0}
+[data-skin=hud].js .rv,[data-skin=hud].js .rv.zm{transform:none;opacity:1;clip-path:inset(0 100% 0 0)}
+[data-skin=hud].js .rv.in{clip-path:inset(0 0 0 0)}
+#warp{position:fixed;inset:0;z-index:100;pointer-events:none;display:none;background:#15171c;color:#e9e7e0;place-items:center;overflow:hidden}
+#warp::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(201,162,74,.18) 0 1px,transparent 1px 14px)}
+#warp b{position:relative;font:700 clamp(22px,3vw,34px) "Chakra Petch",sans-serif;display:flex;align-items:center;gap:14px}
+#warp b::before{content:"";width:14px;height:14px;background:#c9a24a;transform:rotate(45deg)}
+#warp i{position:absolute;left:0;right:0;height:2px;top:50%;background:linear-gradient(90deg,transparent,#3cc7d6,transparent);transform:translateY(40px)}
+
+@media(max-width:1100px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}nav a.l{display:none}}
+@media(max-width:1000px){.hgrid{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;min-height:0;gap:8px}.hsub{margin-inline:auto}.hbtn,.hstat{justify-content:center}.orbit{width:100%;max-width:780px;height:500px}}
+@media(max-width:860px){.stick{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) auto;padding-top:70px;gap:4px}.scene{grid-row:1}.copy{grid-row:2;justify-content:flex-start;gap:10px;padding-bottom:8px}.copy h2{font-size:30px}.copy .fine{display:none}.steps li:not(.on){display:none}
+.app,.two,.arm{grid-template-columns:minmax(0,1fr)}.cmp div{grid-template-columns:minmax(0,1fr) 90px}.cmp i{grid-column:1/-1;grid-row:2}}
+@media(max-width:620px){.orbit{height:auto;display:grid;gap:14px;max-width:340px;padding-bottom:24px;text-align:left}.orbit .core,.orbit .fc.x{display:none}.fc{position:static;transform:none}.fc>.in{width:auto!important}.skin span.t{display:none}.skin{padding-right:6px}}
+@media(max-width:700px){.tl{display:none}.flow{grid-template-columns:minmax(0,1fr)}.road li{grid-template-columns:minmax(0,1fr);gap:4px}.hstat{gap:18px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-family:Inter,sans-serif;flex:none}.stack td:first-child{white-space:normal}}
+.calm .asm{height:auto}
+.calm .stick{position:relative;height:auto;min-height:760px}
+.calm .steps li span{max-height:none;opacity:1;margin-top:4px}
+@media(max-width:860px){.calm .steps li:not(.on){display:block}.calm .stick{grid-template-rows:420px auto}}
+</style>
+<script>try{if(localStorage.getItem('np-skin')==='hud')document.documentElement.dataset.skin='hud'}catch(e){}new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+<div id="warp" aria-hidden="true"><b id="warpt">Resonance mode</b><i></i></div>
+<nav id="nav" aria-label="Sections">
+ <a class="mark" href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="8"/><path d="M5 16h5l2-6 4 12 3-9 2 3h4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>NeuroPulse</a>
+ <a class="l" href="#build-it">Assembly</a>
+ <a class="l" href="#hub">Signal path</a>
+ <a class="l" href="#armtest">Arm test</a>
+ <a class="l" href="#app">Live demo</a>
+ <a class="l" href="#numbers">Numbers</a>
+ <button class="skin" id="skin" aria-pressed="false" title="Switch to the Resonance HUD style"><span class="tg"></span><span class="t">Resonance</span></button>
+ <a class="btn pri" href="#app">Try it live</a>
+</nav>
+
+<header class="hero" id="top">
+ <div class="blob a"></div><div class="blob b"></div><div class="dots"></div>
+ <div class="hudfx" aria-hidden="true"><div class="scan"></div><div class="frame"><i></i><i></i><i></i><i></i></div><div class="ret" id="ret"></div></div>
+ <div class="hgrid">
+  <div>
+   <span class="pill"><b>New</b><span class="scr-t">Two-arm drift test now runs in the core</span></span>
+   <h1>Your pulse,<br><span class="rot" id="rot"><span class="on">filtered</span><span>timed</span><span>scored</span><span>streamed</span></span><br>in silicon.</h1>
+   <p class="hsub">NeuroPulse is an FPGA that reads a wrist PPG sensor and two motion sensors, cancels motion noise with an adaptive filter in hardware, and reports heart rate, rhythm regularity and arm drift in real time.</p>
+   <div class="hbtn"><a class="btn pri" href="#build-it">Watch it assemble</a><a class="btn gh" href="#armtest">Run the arm test</a></div>
+   <div class="hstat">
+    <div><b data-n="5569">5,569</b><span>logic elements, 5% of the chip</span></div>
+    <div><b>50 MHz</b><span>timing met, +4.012 ns slack</span></div>
+    <div><b data-n="0">0</b><span>processors in the loop</span></div>
+   </div>
+  </div>
+  <div class="orbit" id="orbit">
+   <div class="core" aria-hidden="true">
+    <svg class="rings" viewBox="0 0 370 370"><circle class="r1" cx="185" cy="185" r="170"/><rect class="r3" x="70" y="70" width="230" height="230" transform="rotate(45 185 185)"/><circle class="r2" cx="185" cy="185" r="140"/><circle class="r3" cx="185" cy="185" r="118"/></svg>
+    <div class="chipc"><svg viewBox="0 0 30 30"><path d="M3 16h6l2.5-7 4.5 13 3-10 2.5 4H28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+   </div>
+   <div class="fc" style="left:0;top:4%;--z:-14;--dl:.2s"><div class="in" style="width:250px">
+    <div class="lab">Heart rate <span class="lv">Live</span></div>
+    <div class="val"><span id="hbpm">72</span><small>BPM</small></div>
+    <div class="spark"><svg viewBox="0 0 400 44" preserveAspectRatio="none"><path id="sp1" fill="none" style="stroke:var(--pulse)" stroke-width="2.2" stroke-linejoin="round"/></svg></div>
+   </div></div>
+   <div class="fc" style="right:0;top:0;--z:12;--dl:.45s"><div class="in" style="width:250px">
+    <div class="lab">Arm-drift test <span class="tick" id="hcd">10 s</span></div>
+    <div class="cd"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" style="stroke:var(--line)" stroke-width="6"/><circle class="ring2" cx="29" cy="29" r="24" fill="none" stroke-width="6" stroke-dasharray="150.8" transform="rotate(-90 29 29)"/></svg>
+     <div class="lr"><span>Left arm</span><i style="--w:34%;--c:var(--ind)"></i><span>Right arm</span><i style="--w:40%;--c:var(--lav)"></i></div></div>
+   </div></div>
+   <div class="fc x" style="left:2%;bottom:12%;--z:18;--dl:.7s"><div class="in" style="width:270px">
+    <div class="lab">Motion noise <span class="tick">NLMS · 4 taps</span></div>
+    <div class="spark slow" style="height:34px"><svg viewBox="0 0 400 34" preserveAspectRatio="none"><path id="sp2" fill="none" stroke="rgba(255,61,94,.55)" stroke-width="1.6"/></svg></div>
+    <div class="spark slow" style="height:34px;margin-top:0"><svg viewBox="0 0 400 34" preserveAspectRatio="none"><path id="sp3" fill="none" style="stroke:var(--ind)" stroke-width="2.2"/></svg></div>
+   </div></div>
+   <div class="fc" style="right:4%;bottom:16%;--z:-10;--dl:.95s"><div class="in" style="width:220px">
+    <div class="lab">ESP32 BLE <span class="lv">Streaming</span></div>
+    <div class="val" style="font-size:22px"><span id="hfr">0</span><small>frames</small></div>
+    <div class="tick">49 bytes every 0.2 s</div>
+   </div></div>
+   <div class="fc x" style="left:36%;top:-2%;--z:8;--dl:1.15s"><div class="in" style="padding:10px 14px">
+    <div class="lab" style="gap:10px;color:var(--ink)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#22c55e"/><path d="M5 9.5l2.6 2.5L13 6.5" fill="none" stroke="#fff" stroke-width="2"/></svg>Timing met at 50 MHz</div>
+   </div></div>
+  </div>
+ </div>
+ <div class="ecg" aria-hidden="true"><svg viewBox="0 0 1600 80" preserveAspectRatio="none"><path d="M0 54H330l20-8 14 8h40l14-40 18 64 14-40 12 16h300l20-8 14 8h40l14-40 18 64 14-40 12 16h300l20-8 14 8h40l14-40 18 64 14-40 12 16H1600" fill="none" stroke-width="2" stroke-linejoin="round"/></svg></div>
+</header>
+<div class="marq" aria-hidden="true"><div id="mq"><span>Verilog RTL</span><span>Cyclone IV E</span><span>MAX30102 PPG</span><span>2× MPU6050</span><span>Normalised LMS</span><span>Median BPM</span><span>CORDIC tilt</span><span>I²C 100 kHz</span><span>UART 9600</span><span>ESP32 BLE</span><span>Questa testbenches</span></div></div>
+
+<section class="asm" id="build-it">
+ <div class="stick">
+  <div class="copy">
+   <h2>Six parts. One pulse.</h2>
+   <ol class="steps" id="steps">
+    <li class="on"><b>Everything, apart</b><span>Scroll to build the NeuroPulse wristband, part by part.</span></li>
+    <li><b>Strap and pod</b><span>An 88 × 42 × 14 mm pod on a 25 mm strap that fits a 150 to 220 mm wrist.</span></li>
+    <li><b>MAX30102 optical sensor</b><span>Red and IR LEDs light the skin at 100 samples a second; a photodiode reads each heartbeat as a change in reflected light.</span></li>
+    <li><b>MPU6050 motion sensor</b><span>Records wrist movement for the filter. The drift test uses one per arm on the same bus, at addresses 0x68 and 0x69.</span></li>
+    <li><b>FPGA at the centre</b><span>No processor in the loop: I²C, filtering, peak detection, BPM and the arm test all run as logic.</span></li>
+    <li><b>Verilog RTL loads</b><span>The full build fills 5,569 logic elements, about 5% of the Cyclone IV E, and meets timing at 50 MHz.</span></li>
+    <li><b>Closed and beating</b><span>Heart rate, rhythm regularity, tilt and arm drift, on the board and streamed over Bluetooth LE.</span></li>
+   </ol>
+   <p class="fine">The wristband is the planned Tang Nano 9K form factor. The working prototype runs on a Terasic DE2-115 board.</p>
+  </div>
+  <div class="scene" id="scene" role="img" aria-label="Isometric NeuroPulse wristband assembling from strap, pod, PPG sensor, motion sensor, FPGA and lid">
+   <svg id="asv" viewBox="-480 -320 960 600" preserveAspectRatio="xMidYMid meet"></svg>
+   <div class="bub" id="bub" aria-hidden="true"><i class="h"></i><b id="bubn">72</b><small>BPM<br>regular rhythm</small></div>
+  </div>
+ </div>
+</section>
+
+<main>
+<section class="band" id="hub">
+ <div class="wrap">
+  <h2 class="rv">One chip in the middle of everything</h2>
+  <p class="lede rv">Three sensors share one I²C bus into the FPGA. Results leave on the LCD and LEDs, and over UART to an ESP32 that relays them by Bluetooth LE to a web dashboard.</p>
+  <div class="hub rv zm" id="hubfig"><svg id="hsv" viewBox="-500 -300 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="FPGA hub connected to sensors, buttons, display, BLE bridge and dashboard"></svg></div>
+  <ol class="flow">
+   <li class="rv zm"><span class="k">i2c_sensor_reader</span><h3>Acquire</h3><p>100 kHz I²C to the MAX30102 and both MPU6050s; recovers a sensor that stops answering.</p></li>
+   <li class="rv zm"><span class="k">stroke_screen_top</span><h3>Condition</h3><p>Finger detection, moving-baseline removal, scaling into Q8.8.</p></li>
+   <li class="rv zm"><span class="k">lms_adaptive_filter</span><h3>Cancel motion</h3><p>Normalised LMS, 4 taps, accelerometer Z as the noise reference.</p></li>
+   <li class="rv zm"><span class="k">ppg_smoother</span><h3>Smooth<span class="new">New</span></h3><p>8-sample running average, cleared when the finger lifts.</p></li>
+   <li class="rv zm"><span class="k">ppg_peak_detector</span><h3>Find beats</h3><p>Threshold at half the peak envelope, re-arm after a trough, lockout.</p></li>
+   <li class="rv zm"><span class="k">pulse_interval_analyzer</span><h3>Time beats</h3><p>BPM from the median of up to five intervals; clears after 4 s without a beat.</p></li>
+   <li class="rv zm"><span class="k">arm_drift_test</span><h3>Arm test<span class="new">New</span></h3><p>Still check, 10 s of gyro integration on both arms, 5° difference flag.</p></li>
+   <li class="rv zm"><span class="k">tilt_cordic</span><h3>Tilt</h3><p>Angle from the Z axis, one CORDIC step per clock.</p></li>
+   <li class="rv zm"><span class="k">risk_fusion_engine</span><h3>Score</h3><p>Drift forces High; otherwise the confirmed pulse band.</p></li>
+   <li class="rv zm"><span class="k">lcd_risk_display, telemetry_uart</span><h3>Report</h3><p>LCD screens plus a 49-byte UART record every 0.2 s.</p></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band soft" id="armtest">
+ <div class="wrap">
+  <h2 class="rv">The two-arm drift test, as the board runs it</h2>
+  <p class="lede rv">Press KEY1 with both arms held out. The FPGA checks they are still, measures for 10 seconds, and compares how far each arm moved.</p>
+  <div class="arm">
+   <div class="rv">
+    <div class="lcd"><pre id="lcd" aria-live="polite">BPM: 072
+TILT:+012.4     </pre></div>
+    <div class="astat" id="astat"><span data-s="1">Calibrate 1.28 s</span><span data-s="2">Measure 10 s</span><span data-s="3">Compare</span><span data-s="4">Result</span></div>
+    <div class="sw"><button id="arun" class="go">Run arm test</button><button id="adr" aria-pressed="true">Right arm drifts</button></div>
+    <p class="fine" style="margin-top:16px">LCD text follows <code>lcd_risk_display</code> in the 4 Dec build. Angles here are simulated; on the board they come from integrating each gyro after its bias is removed. Other screens: SENSORS MOVED after 7 failed still checks, SENSOR FAULT if either MPU6050 stops answering.</p>
+   </div>
+   <div class="body rv zm"><svg id="bsv" viewBox="0 0 500 390" role="img" aria-label="Figure holding both arms out; the arm angles follow the simulated test"></svg></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="app">
+ <div class="wrap app">
+  <div>
+   <h2 class="rv">Watch the filter clean a moving pulse</h2>
+   <p class="lede rv">Turn up wrist motion and switch the filter off: the raw trace swamps the heartbeat. Switch it back on and the four weights reconverge within seconds.</p>
+   <div class="ctl rv">
+    <div><label for="hr">Heart rate <output id="hro">72 BPM</output></label><input id="hr" type="range" min="50" max="115" value="72"></div>
+    <div><label for="mo">Wrist motion <output id="moo">60%</output></label><input id="mo" type="range" min="0" max="100" value="60"></div>
+    <div class="sw" role="group" aria-label="Simulation switches"><button id="bf" aria-pressed="true">LMS filter on</button><button id="bi" aria-pressed="false">Irregular rhythm</button></div>
+   </div>
+   <p class="fine rv" style="margin-top:18px">Browser simulation: synthetic PPG plus motion noise, cleaned by a normalised LMS filter with the RTL's 4-tap structure, then peak-detected with the same 20% irregularity rule. Not sensor data.</p>
+  </div>
+  <div class="stage rv zm">
+   <div class="phone">
+    <div class="notch"></div>
+    <div class="scr" aria-live="polite">
+     <div class="sbar"><span>9:41</span><span>BLE</span></div>
+     <div class="ah"><b>NeuroPulse</b><span class="conn">Connected</span></div>
+     <div class="big"><div class="n"><span id="bpm">--</span><small>BPM</small></div><span class="chip" id="irr">Settling</span></div>
+     <div class="chart"><canvas id="cv" aria-label="Raw and cleaned PPG traces"></canvas></div>
+     <div class="mini"><div><span>RR</span><b id="rr">-- ms</b></div><div><span>Tilt</span><b id="tilt">0.0°</b></div><div><span>Filter</span><b id="fst">On</b></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band soft" id="lms">
+ <div class="wrap">
+  <h2 class="rv">The core: a normalised LMS filter in fixed point</h2>
+  <div class="two">
+   <div class="rv">
+    <p>The filter keeps a short history of accelerometer samples and a weight for each. Their weighted sum is its guess of how much motion noise is in the current PPG sample. Subtracting the guess leaves the cleaned pulse, and the same error nudges the weights so the next guess is better.</p>
+    <p>Normalising the step by the reference power keeps adaptation stable whether the wrist is still or swinging, and a power floor stops the gain from exploding when there is almost no motion. A small state machine walks the taps one at a time (IDLE, MAC, UPDATE, DONE), so the filter fits in a few multipliers.</p>
+   </div>
+   <div class="rv">
+<pre class="eq"><span class="c">// noise estimate from the reference history</span>
+y(n)   = Σ w<sub>k</sub>(n) · x(n−k)      k = 0…3
+<span class="c">// cleaned PPG is the error</span>
+e(n)   = d(n) − y(n)
+<span class="c">// normalised weight update</span>
+w<sub>k</sub>(n+1) = w<sub>k</sub>(n) + μ · e(n) · x(n−k) / (P(n) + ε)</pre>
+    <table class="params">
+     <tr><td>TAPS = 4</td><td>Current plus three delayed reference samples</td></tr>
+     <tr><td>DATA_WIDTH = 16, FRAC_BITS = 8</td><td>Signed Q8.8 samples and weights</td></tr>
+     <tr><td>MU_SHIFT = 6</td><td>Step size μ = 2<sup>−6</sup>, applied as a shift</td></tr>
+     <tr><td>EPSILON (Q16.16)</td><td>Power floor that limits gain when the wrist is still</td></tr>
+     <tr><td>reference_in</td><td>MPU6050 Z-axis acceleration</td></tr>
+    </table>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="numbers">
+ <div class="wrap">
+  <h2 class="rv">Two-arm test added, still 5% of the chip</h2>
+  <p class="lede rv">Quartus results for the full build with the arm test, on the DE2-115.</p>
+  <div class="figs">
+   <div class="rv zm"><b>5,569</b><span>logic elements, 5% of 114,480</span></div>
+   <div class="rv zm"><b>2,487</b><span>registers</span></div>
+   <div class="rv zm"><b>10</b><span>9-bit embedded multipliers of 532</span></div>
+   <div class="rv zm"><b>28</b><span>I/O pins of 529</span></div>
+   <div class="rv zm"><b>+4.012 ns</b><span>worst setup slack at 50 MHz, slow 85 °C corner</span></div>
+   <div class="rv zm"><b>≈ 62 MHz</b><span>implied Fmax from that slack</span></div>
+  </div>
+  <div class="cmp rv" id="cmp">
+   <div><span>Pulse-only build, 2 Dec</span><i style="--w:66%;--c:var(--lav)"></i><b>3,671 LEs</b></div>
+   <div><span>With two-arm test, 4 Dec</span><i style="--w:100%;--c:var(--ind)"></i><b>5,569 LEs</b></div>
+  </div>
+  <p class="src rv">Device EP4CE115F29C7 (Cyclone IV E), Quartus Prime 24.1 Lite, fit of 4 Dec 2026; hold slack +0.401 ns, no memory bits used. The pulse-only build had +3.387 ns slack. The only Power Analyzer run (329.55 mW total, low confidence, default toggle rates) is from an earlier 14 Nov build. Four self-checking Questa testbenches ship with the build: I²C with two MPU6050s and sensor-loss recovery, the arm test, pulse and risk, and the full KEY1-to-risk path.</p>
+ </div>
+</section>
+
+<section class="band soft" id="modules">
+ <div class="wrap">
+  <h2 class="rv">Every module and where it stands</h2>
+  <div class="scroll">
+  <table class="mods stack">
+   <thead><tr><th>Module</th><th>Job</th><th>Status</th></tr></thead>
+   <tbody>
+    <tr class="rv"><td>de2_115_neuropulse_top</td><td>Pins, reset, KEY1 with 20 ms debounce, SW0 raw-gyro view, status LEDs</td><td><span class="st">Active</span></td></tr>
+    <tr class="rv"><td>i2c_sensor_reader</td><td>MAX30102 (0x57) and two MPU6050s (0x68, 0x69) on one open-drain bus</td><td><span class="st n">Updated</span></td></tr>
+    <tr class="rv"><td>lms_adaptive_filter</td><td>Motion-noise cancellation, normalised LMS</td><td><span class="st">Active</span></td></tr>
+    <tr class="rv"><td>ppg_smoother</td><td>8-sample running average before peak detection</td><td><span class="st n">New</span></td></tr>
+    <tr class="rv"><td>ppg_peak_detector</td><td>Pulse peaks on the cleaned waveform</td><td><span class="st">Active</span></td></tr>
+    <tr class="rv"><td>pulse_interval_analyzer</td><td>RR intervals, median BPM, irregularity, pulse band</td><td><span class="st n">Updated</span></td></tr>
+    <tr class="rv"><td>arm_drift_test</td><td>Settle, still calibration, 10 s two-arm integration, 5° flag, fault states</td><td><span class="st n">Integrated</span></td></tr>
+    <tr class="rv"><td>tilt_cordic</td><td>Pipelined tilt from the Z axis</td><td><span class="st">Active</span></td></tr>
+    <tr class="rv"><td>risk_fusion_engine</td><td>Drift forces High, otherwise confirmed pulse band</td><td><span class="st n">Updated</span></td></tr>
+    <tr class="rv"><td>lcd_risk_display</td><td>BPM and tilt, arm-test countdown, angles, result and fault screens</td><td><span class="st n">Updated</span></td></tr>
+    <tr class="rv"><td>telemetry_uart</td><td>7-field record; carries both arm angles while the test is shown</td><td><span class="st">Active</span></td></tr>
+   </tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="roadmap">
+ <div class="wrap">
+  <h2 class="rv">What comes next</h2>
+  <ol class="road">
+   <li class="rv"><span>Arm test on the bench</span><div>Repeat the two-arm test with scripted movements to measure angle repeatability and false flags.</div></li>
+   <li class="rv"><span>Wristband</span><div>Port to a Tang Nano 9K in the 88 × 42 × 14 mm pod, with the PPG sensor in a light-sealed window on the skin side.</div></li>
+   <li class="rv"><span>Test records</span><div>A written protocol, synchronised sensor logs, build IDs, and expected against observed results for every case.</div></li>
+   <li class="rv"><span>Reference comparison</span><div>Compare pulse rate and rhythm against an ECG reference, only under an approved protocol with clinical oversight.</div></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band limit">
+ <div class="wrap">
+  <h2 class="rv">What NeuroPulse is, and what it is not</h2>
+  <div class="two">
+   <p class="rv">It is an engineering proof of concept: a complete, timing-clean hardware path from wrist sensors to a heart rate, a rhythm-regularity flag, a tilt angle and a two-arm drift result, shown on the board and streamed to a phone or laptop.</p>
+   <p class="rv">It is not a medical device. It has not been compared with ECG or clinical assessment, and it cannot diagnose or rule out atrial fibrillation or stroke. The 20%, 45% and 5° thresholds are bench parameters, not clinical cut-offs. Anyone with stroke symptoms needs emergency care immediately.</p>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>NeuroPulse: FPGA pulse and motion processing in Verilog</span><a href="#top">Back to top</a></div></footer>
+
+<script>
+{
+const calm=false;
+const $=id=>document.getElementById(id);
+const root=document.documentElement;
+
+/* ---------- hero ---------- */
+const nav=$('nav'),hero=$('top'),orbit=$('orbit'),ret=$('ret');
+const rw=[...$('rot').children];let ri=0;
+if(!calm)setInterval(()=>{const a=rw[ri];a.classList.remove('on');a.classList.add('out');ri=(ri+1)%rw.length;const b=rw[ri];b.classList.remove('out');void b.offsetWidth;b.classList.add('on');setTimeout(()=>a.classList.remove('out'),650)},2200);
+const beatPath=(w,h,n,amp)=>{let d='';const seg=w/n;for(let i=0;i<n;i++){const x=i*seg;d+=(i?'L':'M')+x+' '+h*.62+'L'+(x+seg*.3)+' '+h*.62+'L'+(x+seg*.36)+' '+h*(.62-amp)+'L'+(x+seg*.43)+' '+h*.92+'L'+(x+seg*.5)+' '+h*.45+'L'+(x+seg*.56)+' '+h*.62+'L'+(x+seg*.75)+' '+h*.55+'L'+(x+seg*.85)+' '+h*.62}return d+'L'+w+' '+h*.62};
+$('sp1').setAttribute('d',beatPath(400,44,6,.5));
+const wig=(w,h,f,a,j)=>{let d='';for(let x=0;x<=w;x+=4){const u=x/w*6.283*f;d+=(x?'L':'M')+x+' '+(h/2+Math.sin(u)*a+Math.sin(u*2.7)*a*.5+Math.sin(u*9)*j).toFixed(1)}return d};
+$('sp2').setAttribute('d',wig(400,34,4,9,4));
+$('sp3').setAttribute('d',beatPath(400,34,8,.55));
+let fr=0,hb=72;
+if(!calm){setInterval(()=>{fr++;$('hfr').textContent=fr.toLocaleString('en-US')},200);setInterval(()=>{hb=Math.max(68,Math.min(77,hb+Math.round((Math.random()-.5)*3)));$('hbpm').textContent=hb},1600);
+ let c=10;setInterval(()=>{c=c<=1?10:c-1;$('hcd').textContent=c+' s'},1000);}
+hero.addEventListener('pointermove',e=>{if(calm)return;const r=hero.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;orbit.style.setProperty('--mx',(x/r.width-.5).toFixed(3));orbit.style.setProperty('--my',(y/r.height-.5).toFixed(3));ret.style.setProperty('--rx',x+'px');ret.style.setProperty('--ry',y+'px')});
+hero.addEventListener('pointerleave',()=>{orbit.style.setProperty('--mx',0);orbit.style.setProperty('--my',0);ret.style.setProperty('--rx','-200px');ret.style.setProperty('--ry','-200px')});
+const mq=$('mq');mq.parentElement.appendChild(mq.cloneNode(true));
+
+/* ---------- skin toggle ---------- */
+const skinBtn=$('skin'),warp=$('warp');
+const isHud=()=>root.dataset.skin==='hud';
+const GL='◆◇<>/\\_=+#01░▒';
+function scramble(el){
+ if(calm||el.dataset.busy)return;const orig=el.dataset.orig||(el.dataset.orig=el.textContent);el.dataset.busy=1;let f=0;
+ const n=orig.length,T=setInterval(()=>{f++;const k=f/18;el.textContent=[...orig].map((ch,i)=>ch===' '||i<k*n?ch:GL[(Math.random()*GL.length)|0]).join('');if(k>=1){clearInterval(T);el.textContent=orig;delete el.dataset.busy}},34);
+}
+function syncSkin(){skinBtn.setAttribute('aria-pressed',isHud());skinBtn.title=isHud()?'Switch back to the standard style':'Switch to the Resonance HUD style';inkC=getComputedStyle($('bpm')).color}
+function applySkin(h){
+ if(h)root.dataset.skin='hud';else delete root.dataset.skin;
+ try{localStorage.setItem('np-skin',h?'hud':'std')}catch(e){}
+ syncSkin();
+ document.querySelectorAll('h2,.scr-t').forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)scramble(el)});
+}
+skinBtn.addEventListener('click',()=>{
+ const next=!isHud();
+ if(calm||!warp.animate){applySkin(next);return}
+ $('warpt').textContent=next?'Resonance mode':'Standard mode';
+ warp.style.display='grid';
+ const ea='cubic-bezier(.7,0,.3,1)',full='polygon(0 0,120% 0,100% 100%,-20% 100%)';
+ warp.animate([{clipPath:'polygon(0 0,0 0,-20% 100%,-20% 100%)'},{clipPath:full}],{duration:420,easing:ea});
+ warp.style.clipPath=full;
+ setTimeout(()=>applySkin(next),430);
+ setTimeout(()=>{warp.animate([{clipPath:full},{clipPath:'polygon(120% 0,120% 0,100% 100%,100% 100%)'}],{duration:460,easing:ea});warp.style.clipPath='polygon(120% 0,120% 0,100% 100%,100% 100%)'},700);
+ setTimeout(()=>{warp.style.display='none';warp.style.clipPath=''},1180);
+});
+
+/* ---------- isometric helpers ---------- */
+const C=.8660254;
+const iso=K=>{
+ const pt=(x,y,z)=>[((x-y)*C*K).toFixed(1),((x+y)*.5*K-z*K).toFixed(1)];
+ const poly=(ps,f,ex='')=>`<polygon points="${ps.map(p=>pt(...p).join(',')).join(' ')}" style="fill:${f}" ${ex}/>`;
+ const box=(x,y,z,w,d,h,c,ex='')=>poly([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],c[1],ex)+poly([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],c[2],ex)+poly([[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],c[0],ex);
+ const disc=(cx,cy,z,r,f,ex='')=>poly(Array.from({length:22},(_,i)=>[cx+r*Math.cos(i/22*6.283),cy+r*Math.sin(i/22*6.283),z]),f,ex);
+ const line=(ps,st,w,ex='')=>`<polyline points="${ps.map(p=>pt(...p).join(',')).join(' ')}" fill="none" style="stroke:${st}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
+ return{pt,poly,box,disc,line};
+};
+const V=p=>[1,2,3].map(i=>`var(--${p}${i})`);
+const WH=V('wh'),STRAP=V('st'),PCB=V('pc'),PUR=V('pu'),BLU=V('bl'),CHIP=V('ch'),LID=V('ld'),GOLD=['#f7d27a','#d9a93f','#b98a2a'];
+
+/* ---------- assembly ---------- */
+const A=iso(3.8);
+const chipCells=[];
+for(let i=0;i<6;i++)for(let j=0;j<6;j++)chipCells.push(A.poly([[-5.4+i*1.8,-5.4+j*1.8,13.45],[-4+i*1.8,-5.4+j*1.8,13.45],[-4+i*1.8,-4+j*1.8,13.45],[-5.4+i*1.8,-4+j*1.8,13.45]],'var(--cell)',`class="cell" opacity="0"`));
+const pulsePts=[];for(let x=-32;x<=32;x+=1){const u=(x+32)%22;let v=0;if(u>8&&u<10)v=-6;else if(u>=10&&u<12)v=7;else if(u>=12&&u<13)v=-2;pulsePts.push([x,v*.8,13.05])}
+const parts=[
+ {id:'sl',from:[-300,170,-14],w:[.10,.24],svg:A.box(-112,-12.5,0,68,25,3,STRAP)+[-102,-92,-82,-72].map(x=>A.disc(x,0,3.01,1.6,'var(--pc2)')).join('')},
+ {id:'bs',from:[0,230,6],w:[.10,.24],svg:A.box(-44,-21,0,88,42,9,WH)+A.poly([[-41,-18,9.01],[41,-18,9.01],[41,18,9.01],[-41,18,9.01]],'var(--inset)')+A.poly([[-35,-8,9.02],[-17,-8,9.02],[-17,8,9.02],[-35,8,9.02]],'var(--ch2)')},
+ {id:'sr',from:[300,-150,12],w:[.10,.24],svg:A.box(44,-12.5,0,68,25,3,STRAP)+A.box(104,-15,0,6,30,5,WH)},
+ {id:'pp',from:[-340,-120,-18],w:[.24,.38],svg:A.box(-36,-9,9,20,18,2.4,PUR)+A.disc(-30,-3.5,11.42,2.2,'#ff3d5e')+A.disc(-30,3.5,11.42,2.2,'#7a1430')+A.box(-24,-3,11.4,5,6,.9,CHIP)},
+ {id:'mp',from:[340,-90,16],w:[.38,.50],svg:A.box(20,-9,9,18,18,2.4,BLU)+A.box(26,-3,11.4,6,6,1.3,CHIP)+A.disc(34,-6,11.42,.9,'#f7d27a')+A.disc(34,6,11.42,.9,'#f7d27a')},
+ {id:'fp',from:[0,-330,-8],w:[.50,.62],svg:A.box(-14,-15,9,30,30,2.4,PCB)+Array.from({length:9},(_,i)=>A.box(-12+i*3,-14,11.4,1.4,1.4,1.8,GOLD)+A.box(-12+i*3,12.6,11.4,1.4,1.4,1.8,GOLD)).join('')+A.box(-6,-6,11.4,12,12,2,CHIP)+chipCells.join('')},
+ {id:'ld',from:[0,-460,0],w:[.76,.90],svg:A.box(-44,-21,9,88,42,4,LID)+A.poly([[-38,-15,13.02],[38,-15,13.02],[38,15,13.02],[-38,15,13.02]],'var(--lwin)')+A.line(pulsePts,'#ffffff',2.4,'id="lp" opacity=".35"')+[28,32,36].map((x,i)=>A.disc(x,-11,13.04,1.2,['#ff3d5e','#b4aff3','#3cc7d6'][i],'class="dot" opacity=".25"')).join('')}
+];
+const s=$('asv'),r0=A.pt(0,0,0),rg=A.pt(-26,0,0);
+s.innerHTML=`<defs><radialGradient id="sh"><stop offset="0" style="stop-color:var(--shc)" stop-opacity=".28"/><stop offset="1" style="stop-color:var(--shc)" stop-opacity="0"/></radialGradient><radialGradient id="rg"><stop offset="0" stop-color="#ff3d5e" stop-opacity=".55"/><stop offset="1" stop-color="#ff3d5e" stop-opacity="0"/></radialGradient></defs>
+<ellipse id="shd" cx="0" cy="30" rx="400" ry="130" fill="url(#sh)" opacity=".4"/>
+<ellipse id="redg" cx="${rg[0]}" cy="${rg[1]}" rx="130" ry="55" fill="url(#rg)" opacity="0"/>
+<g id="rings" opacity="0">${['','b','c'].map(c=>`<ellipse class="ring ${c}" cx="${r0[0]}" cy="${r0[1]}" rx="${(60*3.8*1.2247).toFixed(0)}" ry="${(60*3.8*.7071).toFixed(0)}" fill="none" style="stroke:var(--pulse)" stroke-width="2"/>`).join('')}</g>
+${parts.map(p=>`<g id="g_${p.id}">${p.svg}</g>`).join('')}`;
+parts.forEach(p=>p.el=$('g_'+p.id));
+const cells=[...s.querySelectorAll('.cell')],dots=[...s.querySelectorAll('.dot')],lp=$('lp'),rings=$('rings'),shd=$('shd'),redg=$('redg');
+const steps=[...$('steps').children],cuts=[0,.10,.24,.38,.50,.62,.76];
+const asm=document.querySelector('.asm'),bub=$('bub'),prog=$('prog');
+const ez=t=>t<0?0:t>1?1:1-(1-t)**3;
+let P=calm?1:0,lastStep=-1;
+function render(time){
+ parts.forEach((p,i)=>{
+  const e=ez((P-p.w[0])/(p.w[1]-p.w[0])),k=1-e,bob=calm?0:Math.sin(time/700+i*1.3)*9*k;
+  p.el.setAttribute('transform',`translate(${(p.from[0]*k).toFixed(1)} ${(p.from[1]*k+bob).toFixed(1)}) rotate(${(p.from[2]*k).toFixed(2)})`);
+ });
+ const lit=Math.round(ez((P-.62)/.13)*cells.length);
+ cells.forEach((c,i)=>c.setAttribute('opacity',((i*7)%36)<lit?'.95':'0'));
+ const done=ez((P-.88)/.1);
+ rings.setAttribute('opacity',done.toFixed(2));
+ lp.setAttribute('opacity',(.35+.65*done).toFixed(2));
+ dots.forEach(d=>d.setAttribute('opacity',(.25+.75*done).toFixed(2)));
+ redg.setAttribute('opacity',(ez((P-.30)/.08)*(1-ez((P-.80)/.08))*(.6+.4*Math.sin(time/260))).toFixed(2));
+ shd.setAttribute('opacity',(.35+.5*ez(P/.6)).toFixed(2));
+ bub.classList.toggle('on',done>.6);
+ let st=0;cuts.forEach((c,i)=>{if(P>=c)st=i});
+ if(st!==lastStep){steps.forEach((li,i)=>li.classList.toggle('on',i===st));lastStep=st}
+}
+function measure(){
+ const r=asm.getBoundingClientRect(),span=asm.offsetHeight-innerHeight;
+ if(!calm)P=Math.min(1,Math.max(0,-r.top/span));
+ const max=root.scrollHeight-innerHeight;
+ prog.style.transform='scaleX('+(max>0?scrollY/max:0)+')';
+ nav.classList.toggle('solid',scrollY>40);
+}
+addEventListener('scroll',measure,{passive:true});
+addEventListener('resize',measure);
+measure();render(0);
+if(!calm){const loop=t=>{const r=asm.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)render(t);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+
+/* ---------- hub ---------- */
+const H=iso(1.95),hs=$('hsv'),hub=$('hubfig');
+const tiles=[
+ {x:-115,y:0,n:'MAX30102',d:'PPG, 100 Hz',ic:H.disc(-115,0,5.02,6,'#ff3d5e')+H.disc(-115,0,5.03,3,'#ffd3dc'),in:1},
+ {x:0,y:115,n:'2× MPU6050',d:'left 0x68, right 0x69',ic:H.box(-12,107,5,10,16,3,BLU)+H.box(3,107,5,10,16,3,BLU),in:1},
+ {x:-115,y:-115,n:'KEY1 + SW0',d:'arm test, raw gyro view',ic:H.box(-123,-123,5,16,16,2,CHIP)+H.disc(-115,-115,7.05,4.5,'var(--pulse)'),in:1},
+ {x:0,y:-115,n:'16×2 LCD + LEDs',d:'BPM, tilt, arm test',ic:H.box(-12,-123,5,24,16,2,CHIP)+H.box(-9,-120,7,18,10,.5,['#9ccf3e','#7aa82c','#5f8a20'])},
+ {x:115,y:0,n:'ESP32 bridge',d:'UART to BLE',ic:H.box(105,-8,5,20,16,2.5,CHIP)+H.line([[107,10,7.6],[110,10,10],[113,10,7.6],[116,10,10],[119,10,7.6]],'#f7d27a',2)},
+ {x:115,y:115,n:'Web dashboard',d:'HR, PPG, arm angle',ic:H.box(106,101,5,18,28,2,WH)+H.line([[108,121,7.05],[112,116,7.05],[116,121,7.05],[120,110,7.05],[122,116,7.05]],'var(--pc2)',2),from:{x:115,y:0}}
+];
+const hp=tiles.map(t=>{const o=t.from||{x:0,y:0},a=H.pt(o.x,o.y,0),b=H.pt(t.x,t.y,0);return t.in?`M${b[0]} ${b[1]}L${a[0]} ${a[1]}`:`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`});
+hs.innerHTML=`<g fill="none">${hp.map((d,i)=>`<path id="hp${i}" d="${d}" style="stroke:var(--wire)" stroke-width="3" opacity=".8"/>`).join('')}</g>
+${H.box(-34,-34,-6,68,68,6,WH)}${H.box(-24,-24,0,48,48,4,PCB)}${H.box(-13,-13,4,26,26,4,CHIP)}
+${Array.from({length:25},(_,i)=>`<g style="animation:hcb 2.6s ${(i*.37%2.6).toFixed(2)}s infinite">${H.box(-11+(i%5)*4.6,-11+Math.floor(i/5)*4.6,8,3,3,.6,['var(--cell)','var(--st1)','var(--st2)'])}</g>`).join('')}
+${tiles.map(t=>H.box(t.x-17,t.y-17,0,34,34,5,WH)+t.ic).join('')}
+${calm?'':tiles.map((t,i)=>[0,1.1].map(b=>`<circle r="6" style="fill:${t.in?'var(--pulse)':'var(--dotc)'}"><animateMotion dur="2.2s" begin="${b}s" repeatCount="indefinite"><mpath href="#hp${i}"/></animateMotion></circle>`).join('')).join('')}`;
+const cp=H.pt(0,0,0);
+hub.insertAdjacentHTML('beforeend',`<div class="tl" style="left:${(+cp[0]+500)/10}%;top:${(+cp[1]+300)/6+11}%"><b>FPGA</b>Cyclone IV E</div>`+tiles.map(t=>{const p=H.pt(t.x,t.y,0);return `<div class="tl" style="left:${(+p[0]+500)/10}%;top:${(+p[1]+300)/6+9}%"><b>${t.n}</b>${t.d}</div>`}).join(''));
+
+/* ---------- arm test ---------- */
+const bsv=$('bsv');
+bsv.innerHTML=`<ellipse cx="250" cy="372" rx="150" ry="12" style="fill:var(--shc)" opacity=".12"/>
+<rect x="196" y="150" width="108" height="170" rx="40" style="fill:var(--fig1)"/>
+<rect x="214" y="300" width="30" height="72" rx="14" style="fill:var(--fig2)"/><rect x="256" y="300" width="30" height="72" rx="14" style="fill:var(--fig2)"/>
+<circle cx="250" cy="100" r="42" style="fill:var(--fig3)"/><circle cx="236" cy="96" r="4" fill="#19124f"/><circle cx="264" cy="96" r="4" fill="#19124f"/>
+<g id="aL"><rect x="40" y="158" width="172" height="30" rx="15" style="fill:var(--fig1)"/><rect x="78" y="152" width="34" height="42" rx="8" style="fill:var(--card);stroke:var(--ind)" stroke-width="2"/><circle cx="95" cy="173" r="5" style="fill:var(--sens)"/></g>
+<g id="aR"><rect x="288" y="158" width="172" height="30" rx="15" style="fill:var(--fig1)"/><rect x="388" y="152" width="34" height="42" rx="8" style="fill:var(--card);stroke:var(--ind)" stroke-width="2"/><circle cx="405" cy="173" r="5" style="fill:var(--sens)"/></g>
+<text x="95" y="236" text-anchor="middle" font-family="Inter,sans-serif" font-size="16" font-weight="600" style="fill:var(--mute)">Left 0x68</text>
+<text x="405" y="236" text-anchor="middle" font-family="Inter,sans-serif" font-size="16" font-weight="600" style="fill:var(--mute)">Right 0x69</text>
+<text id="adiff" x="250" y="38" text-anchor="middle" font-family="Sora,sans-serif" font-size="20" font-weight="700" style="fill:var(--ind)"></text>`;
+const aL=$('aL'),aR=$('aR'),adiff=$('adiff'),lcd=$('lcd'),pills=[...$('astat').children];
+const pad=(s,n)=>(s+' '.repeat(16)).slice(0,n);
+const ang=v=>{const a=Math.abs(v),i=Math.floor(a),d=Math.floor((a-i)*10+1e-6);return (v<0?'-':'+')+String(i).padStart(3,'0')+'.'+d};
+let armT=null,drift=true;
+const show=(l1,l2,st,bad)=>{lcd.textContent=pad(l1,16)+'\n'+pad(l2,16);pills.forEach(p=>{const k=+p.dataset.s;p.classList.toggle('on',k===st);p.classList.toggle('bad',!!bad&&k===4)})};
+function setArms(l,r){aL.setAttribute('transform',`rotate(${(-l).toFixed(2)} 206 172)`);aR.setAttribute('transform',`rotate(${r.toFixed(2)} 294 172)`)}
+function runArm(){
+ clearInterval(armT);let t=0,L=0,R=0;const seedL=(Math.random()-.5)*.6,t0=performance.now();
+ show('ARM TEST: HOLD','CALIBRATING...',1);setArms(0,0);adiff.textContent='Hold both arms still';
+ armT=setInterval(()=>{
+  t=(performance.now()-t0)/1000;
+  if(t<1.8)return;
+  if(t<11.8){
+   const k=(t-1.8)/10;L=seedL*k*3+Math.sin(t*2)*.3;R=drift?-(k**1.4)*11.5+Math.sin(t*1.7)*.3:seedL*k*2.4-Math.sin(t*2.3)*.3;
+   const sec=Math.max(0,10-Math.floor(t-1.8));
+   show('ARM TEST    '+String(sec).padStart(2,' ')+'s','L'+ang(L)+' R'+ang(R),2);setArms(-L,-R);
+   adiff.textContent='Difference '+Math.abs(L-R).toFixed(1)+'°';return;
+  }
+  if(t<12.6){show('ARM TEST     0s','L'+ang(L)+' R'+ang(R),3);return}
+  clearInterval(armT);
+  const yes=Math.abs(L-R)>=5;
+  show(yes?'DRIFT: YES':'DRIFT: NO','L'+ang(L)+' R'+ang(R),4,yes);
+  adiff.textContent=(yes?'Drift flagged: ':'No drift: ')+Math.abs(L-R).toFixed(1)+'° apart';
+ },100);
+}
+$('arun').addEventListener('click',runArm);
+$('adr').addEventListener('click',e=>{drift=!drift;e.currentTarget.setAttribute('aria-pressed',drift)});
+show('BPM: 072','TILT:+012.4',0);setArms(0,0);
+
+/* ---------- live filter in the phone ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+let inkC='#2a17c9';
+const FS=100,N=800,S={hr:72,mo:.6,lms:true,irr:false};
+const raw=new Float32Array(N),cln=new Float32Array(N),pk=new Uint8Array(N);
+let head=0,t=0,phase=0,nextRR=60/72,seed=7;
+const w=[0,0,0,0],xh=[0,0,0,0];let pw=1,env=1,prev=0,prev2=0,lock=0,armed=true,since=0,lastRR=[],rrPrev=0;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const beat=p=>Math.exp(-((p-.18)**2)/.0045)+.42*Math.exp(-((p-.42)**2)/.006)-.12;
+function step(){
+ const dt=1/FS;t+=dt;phase+=dt/nextRR;
+ if(phase>=1){phase-=1;const b=60/S.hr;nextRR=S.irr?b*(.7+rnd()*.6):b*(.98+rnd()*.04)}
+ const a=S.mo*(1.1*Math.sin(6.283*1.3*t)+.7*Math.sin(6.283*2.6*t+1)+.5*Math.sin(6.283*.55*t+2))+.04*(rnd()-.5);
+ xh.unshift(a);xh.pop();
+ const d=beat(phase)+1.9*xh[0]-.8*xh[1]+.5*xh[2]+.03*(rnd()-.5);
+ let y=0;for(let k=0;k<4;k++)y+=w[k]*xh[k];
+ const e=d-y;pw=.98*pw+.02*a*a;
+ if(S.lms){const g=.06/(pw*4+.02);for(let k=0;k<4;k++)w[k]+=g*e*xh[k]}
+ const out=S.lms?e:d;
+ head=(head+1)%N;raw[head]=d;cln[head]=out;pk[head]=0;
+ since++;env=Math.max(env*.995,Math.abs(out));const th=Math.max(env*.5,.25);
+ if(out<th*.4)armed=true;if(lock>0)lock--;
+ if(lock===0&&armed&&prev>=th&&prev>=prev2&&prev>out){
+  pk[(head-1+N)%N]=1;lock=Math.round(.3*FS);armed=false;
+  const rr=since/FS*1000;since=0;
+  if(rr>300&&rr<1500){
+   const irr=rrPrev?Math.abs(rr-rrPrev)*1000>=rrPrev*200:false;
+   rrPrev=rr;lastRR.push(rr);if(lastRR.length>5)lastRR.shift();
+   const srt=[...lastRR].sort((x,y)=>x-y),bpm=Math.round(60000/srt[srt.length>>1]);
+   $('bpm').textContent=bpm;$('bubn').textContent=bpm;$('rr').textContent=Math.round(rr)+' ms';
+   const f=$('irr');f.textContent=irr?'Irregular':'Regular';f.classList.toggle('bad',irr);
+  }
+ }
+ prev2=prev;prev=out;
+}
+let W=0,Hh=0,dpr=1;
+const size=()=>{dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*dpr;cv.height=Hh*dpr};
+const cro=new ResizeObserver(()=>{size();draw()});cro.observe(cv);
+function trace(buf,mid,amp,col,lw,marks){
+ const n=Math.min(N,Math.floor(W/1.2)),dx=W/n;ctx.beginPath();
+ for(let i=0;i<n;i++){const j=(head-n+1+i+N)%N,v=Math.max(-1.5,Math.min(1.5,buf[j]));i?ctx.lineTo(i*dx,mid-v*amp):ctx.moveTo(i*dx,mid-v*amp)}
+ ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.stroke();
+ if(marks){ctx.fillStyle='#ff3d5e';for(let i=0;i<n;i++){const j=(head-n+1+i+N)%N;if(pk[j]){ctx.beginPath();ctx.arc(i*dx,mid-Math.max(-1.5,Math.min(1.5,buf[j]))*amp,3.5,0,7);ctx.fill()}}}
+}
+function draw(){
+ if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,Hh);
+ trace(raw,Hh*.3,Hh*.12,'rgba(255,61,94,.45)',1.4,false);
+ trace(cln,Hh*.68,Hh*.2,inkC,2.2,true);
+ ctx.font='600 11.5px Inter,sans-serif';ctx.fillStyle='#5d5880';ctx.fillText('Raw PPG',10,16);ctx.fillText(S.lms?'Cleaned':'Unfiltered',10,Hh*.46);
+}
+for(let i=0;i<N;i++)step();size();syncSkin();draw();
+let lt=0,acc=0,tk=0;
+const phoneLoop=ts=>{if(!lt)lt=ts;acc+=Math.min(.1,(ts-lt)/1000);lt=ts;while(acc>=1/FS){step();acc-=1/FS}draw();if(++tk%15===0)$('tilt').textContent=(12+S.mo*24*Math.sin(t*.35)).toFixed(1)+'°';requestAnimationFrame(phoneLoop)};
+if(!calm)requestAnimationFrame(phoneLoop);else setInterval(()=>{for(let i=0;i<FS;i++)step();draw()},1000);
+$('hr').addEventListener('input',e=>{S.hr=+e.target.value;$('hro').textContent=S.hr+' BPM'});
+$('mo').addEventListener('input',e=>{S.mo=e.target.value/100;$('moo').textContent=e.target.value+'%'});
+$('bf').addEventListener('click',e=>{S.lms=!S.lms;e.currentTarget.setAttribute('aria-pressed',S.lms);e.currentTarget.textContent=S.lms?'LMS filter on':'LMS filter off';$('fst').textContent=S.lms?'On':'Off';if(!S.lms)w.fill(0)});
+$('bi').addEventListener('click',e=>{S.irr=!S.irr;e.currentTarget.setAttribute('aria-pressed',S.irr)});
+
+/* ---------- reveals, count-up, auto arm test ---------- */
+const count=el=>{
+ const txt=el.textContent,m=txt.match(/[\d,]+(\.\d+)?/);if(!m)return;
+ const target=parseFloat(m[0].replace(/,/g,'')),dec=m[1]?m[1].length-1:0,comma=m[0].includes(',');
+ const pre=txt.slice(0,m.index),post=txt.slice(m.index+m[0].length),t0=performance.now(),dur=1400;
+ const fmt=v=>{let s=v.toFixed(dec);if(comma)s=Number(s).toLocaleString('en-US');return pre+s+post};
+ const tick=now=>{const k=Math.min(1,(now-t0)/dur);el.textContent=fmt(target*(1-(1-k)**3));if(k<1)requestAnimationFrame(tick)};
+ el.textContent=fmt(0);requestAnimationFrame(tick);setTimeout(()=>{el.textContent=txt},dur+120);
+};
+if('IntersectionObserver' in window&&!calm){
+ document.querySelectorAll('.hstat b[data-n]').forEach(count);
+ if(isHud())setTimeout(()=>scramble(document.querySelector('.scr-t')),300);
+ const all=[...document.querySelectorAll('main .rv')];
+ all.forEach(el=>{const sib=[...el.parentElement.children].filter(c=>c.classList.contains('rv'));el.style.setProperty('--d',Math.min(sib.indexOf(el),7)*.08+'s')});
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;el.classList.add('in');io.unobserve(el);const b=el.closest('.figs')&&el.querySelector('b');if(b)count(b);if(isHud()&&el.tagName==='H2')scramble(el)}),{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+ root.classList.add('js');
+ all.forEach(el=>io.observe(el));
+ let ran=false;
+ const aio=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!ran){ran=true;runArm()}},{threshold:.4});
+ aio.observe(bsv);
+}
+}
+</script>
+</body>
+</html>

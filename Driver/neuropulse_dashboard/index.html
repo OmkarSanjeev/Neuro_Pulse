@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroPulse Live Dashboard</title>
+<style>
+:root{
+  --bg:#f4f6fa;--panel:#ffffff;--line:#dde3ee;--text:#18212f;--muted:#5d6b80;
+  --accent:#2f6fde;--raw:#8a96aa;--nlms:#0d8fbf;--peak:#d6335a;--bpm:#1f9d63;--angle:#7b52d6;
+  --low:#1f9d63;--mod:#c98a06;--high:#d6335a;--check:#2f6fde;--grid:#e8ecf3;
+  --font:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;--mono:Consolas,"Cascadia Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1220;--panel:#131d30;--line:#24334f;--text:#e5edf9;--muted:#93a3bb;
+  --accent:#5b93f0;--raw:#7f8ca3;--nlms:#4fd0ff;--peak:#ff5c7f;--bpm:#5fe0a0;--angle:#b291ff;
+  --low:#5fe0a0;--mod:#f2bd3c;--high:#ff5c7f;--check:#6aa2ff;--grid:#1c2840;}}
+:root[data-theme="dark"]{
+  --bg:#0b1220;--panel:#131d30;--line:#24334f;--text:#e5edf9;--muted:#93a3bb;
+  --accent:#5b93f0;--raw:#7f8ca3;--nlms:#4fd0ff;--peak:#ff5c7f;--bpm:#5fe0a0;--angle:#b291ff;
+  --low:#5fe0a0;--mod:#f2bd3c;--high:#ff5c7f;--check:#6aa2ff;--grid:#1c2840;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin-top:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+button,select{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--panel)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.on .dot{background:var(--low)} .pill.demo .dot{background:var(--mod)}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(6,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.value{font-size:28px;font-weight:650;margin-top:6px;font-variant-numeric:tabular-nums}
+.unit{font-size:14px;color:var(--muted);font-weight:500;margin-left:3px}
+.hint{color:var(--muted);font-size:12px;margin-top:4px}
+.risk{border-width:2px}
+.risk[data-r="0"]{border-color:var(--low)} .risk[data-r="0"] .value{color:var(--low)}
+.risk[data-r="1"]{border-color:var(--mod)} .risk[data-r="1"] .value{color:var(--mod)}
+.risk[data-r="2"]{border-color:var(--high)} .risk[data-r="2"] .value{color:var(--high)}
+.risk[data-r="3"]{border-color:var(--check)} .risk[data-r="3"] .value{color:var(--check)}
+.charts{grid-template-columns:2fr 1fr;margin-top:12px}
+.chart-card{display:flex;flex-direction:column}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+canvas{width:100%;display:block;margin-top:8px}
+.tall canvas{height:260px} .short canvas{height:170px}
+.lower{grid-template-columns:1fr 1fr;margin-top:12px}
+.log,.term{height:200px;overflow:auto;font-family:var(--mono);font-size:12px;margin-top:8px}
+.log div{padding:5px 0;border-bottom:1px solid var(--line)}
+.log time{color:var(--muted);margin-right:8px}
+.term{white-space:pre;color:var(--muted)}
+.stats{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
+.stats b{color:var(--text);font-variant-numeric:tabular-nums}
+.note{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.5}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.charts,.lower{grid-template-columns:1fr}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.value{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>NeuroPulse Live Dashboard</h1>
+    <div class="sub">DE2-115 telemetry · NLMS-filtered PPG · arm-drift test · academic prototype, not a medical device</div>
+  </div>
+  <span id="status" class="pill"><span class="dot"></span><span id="statusText">Disconnected</span></span>
+</header>
+
+<div class="toolbar">
+  <button id="btnSerial" class="primary" title="USB-UART or HC-05 COM port (Chrome/Edge)">Connect Serial</button>
+  <select id="baud" title="Baud rate">
+    <option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option>
+  </select>
+  <button id="btnBle" title="ESP32 BLE bridge (NeuroPulse-ESP32)">Connect BLE</button>
+  <button id="btnDemo">Demo mode</button>
+  <button id="btnStop" disabled>Disconnect</button>
+  <span class="sep"></span>
+  <button id="btnPause" disabled>Pause</button>
+  <button id="btnClear">Clear</button>
+  <button id="btnExport" disabled>Export CSV</button>
+  <button id="btnTheme" title="Toggle light/dark">Theme</button>
+</div>
+
+<section class="grid kpis">
+  <div class="card"><div class="label">Heart rate</div><div class="value"><span id="kBpm">—</span><span class="unit">BPM</span></div><div class="hint" id="kBpmHint">waiting for beats</div></div>
+  <div class="card"><div class="label">Irregularity</div><div class="value"><span id="kIrr">—</span><span class="unit">%</span></div><div class="hint">RR-interval variation</div></div>
+  <div class="card"><div class="label">Arm angle</div><div class="value"><span id="kAng">—</span><span class="unit">°</span></div><div class="hint" id="kAngHint">MPU-6050 tilt</div></div>
+  <div class="card risk" id="kRiskCard" data-r=""><div class="label">Fused risk</div><div class="value" id="kRisk">—</div><div class="hint" id="kRiskHint">pulse + drift fusion</div></div>
+  <div class="card"><div class="label">Raw IR</div><div class="value" id="kRaw">—</div><div class="hint" id="kFinger">MAX30102</div></div>
+  <div class="card"><div class="label">Link</div><div class="value"><span id="kRate">0.0</span><span class="unit">fr/s</span></div><div class="hint"><span id="kFrames">0</span> frames · <span id="kErr">0</span> bad</div></div>
+</section>
+
+<section class="grid charts">
+  <div class="card chart-card tall">
+    <div class="chart-head">
+      <div class="label">PPG: raw IR (baseline removed) vs NLMS output</div>
+      <div class="legend"><span><i style="background:var(--raw)"></i>raw IR (AC, scaled)</span><span><i style="background:var(--nlms)"></i>NLMS out</span><span><i style="background:var(--peak)"></i>peak</span></div>
+    </div>
+    <canvas id="cPpg"></canvas>
+    <div class="stats">
+      <span>Raw AC σ <b id="sRaw">—</b></span>
+      <span>NLMS σ <b id="sNlms">—</b></span>
+      <span>Window <b id="sWin">60 s</b></span>
+    </div>
+  </div>
+  <div class="grid" style="gap:12px">
+    <div class="card chart-card short">
+      <div class="chart-head"><div class="label">Heart rate trend</div><div class="legend"><span><i style="background:var(--bpm)"></i>BPM</span></div></div>
+      <canvas id="cBpm"></canvas>
+    </div>
+    <div class="card chart-card short">
+      <div class="chart-head"><div class="label">Arm angle trend</div><div class="legend"><span><i style="background:var(--angle)"></i>degrees</span></div></div>
+      <canvas id="cAng"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="grid lower">
+  <div class="card"><div class="label">Events</div><div class="log" id="log"></div></div>
+  <div class="card"><div class="label">Raw telemetry (last 40 lines)</div><div class="term" id="term"></div></div>
+</section>
+
+<p class="note">
+  Frame format (telemetry_uart.v): <code>BPM, irregularity×10, left angle Q8.8, right angle Q8.8, raw IR, NLMS out Q8.8, risk</code>, one line every 0.2 s at 9600 baud.
+  At 5 frames/s the PPG trace is a decimated view of the 100 Hz signal the FPGA filters, so beat shapes are coarse; the BPM tile comes from the FPGA's own peak detector.
+  Risk codes: 0 low · 1 moderate · 2 high · 3 checking (candidate must persist 10 s).
+</p>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const WINDOW_S = 60, RATE_HZ = 5, N = WINDOW_S * RATE_HZ;
+const RISK = ["LOW", "MODERATE", "HIGH", "CHECKING"];
+const RISK_HINT = ["no flags", "pulse irregular", "pulse or drift flagged", "confirming for 10 s"];
+const BLE_SERVICE = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", BLE_DATA = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+// ---------- state ----------
+const S = { raw: [], rawAc: [], nlms: [], peak: [], bpm: [], ang: [] };
+let record = [], frames = 0, bad = 0, paused = false, mode = null;
+let rateTimes = [], lastRisk = null, lastFinger = null, rawBase = null;
+let prevF = null, prevPrevF = null, lastPeakIdx = -99, sampleIdx = 0;
+let port = null, reader = null, bleDev = null, demoTimer = null, lineBuf = "";
+
+function push(arr, v) { arr.push(v); if (arr.length > N) arr.shift(); }
+function clearData() {
+  for (const k in S) S[k].length = 0;
+  record = []; frames = 0; bad = 0; rawBase = null; prevF = prevPrevF = null;
+  lastPeakIdx = -99; sampleIdx = 0; lastRisk = null; lastFinger = null;
+  $("log").textContent = ""; $("term").textContent = "";
+  $("btnExport").disabled = true; updateLinkStats(); drawAll();
+}
+
+// ---------- parsing ----------
+function handleText(chunk) {
+  lineBuf += chunk;
+  const lines = lineBuf.split(/\r?\n/);
+  lineBuf = lines.pop();
+  if (lineBuf.length > 400) lineBuf = "";
+  for (const l of lines) if (l.trim()) consume(l);
+}
+
+function consume(line) {
+  termLine(line);
+  const f = line.trim().replace(/,$/, "").split(",");
+  const n = f.map(s => Number(s.trim()));
+  if (f.length !== 7 || n.some(v => !Number.isFinite(v)) || n[6] < 0 || n[6] > 3) { bad++; updateLinkStats(); return; }
+  frames++; rateTimes.push(performance.now());
+  const [bpm, irrX10, leftQ, rightQ, raw, nlmsQ, risk] = n;
+  const ang = leftQ / 256, nlms = nlmsQ / 256, finger = raw > 0;
+  record.push([new Date().toISOString(), bpm, irrX10 / 10, ang.toFixed(3), (rightQ / 256).toFixed(3), raw, nlms.toFixed(3), risk]);
+  $("btnExport").disabled = false;
+  if (paused) { updateLinkStats(); return; }
+
+  // tiles
+  const bpmOk = finger && bpm >= 35 && bpm <= 200;
+  $("kBpm").textContent = bpmOk ? bpm : "—";
+  $("kBpmHint").textContent = !finger ? "no finger" : bpmOk ? "from FPGA peak detector" : "acquiring";
+  $("kIrr").textContent = (irrX10 / 10).toFixed(1);
+  $("kAng").textContent = ang.toFixed(1);
+  $("kAngHint").textContent = Math.abs(ang) > 10 ? "drift beyond 10°" : "MPU-6050 tilt";
+  $("kRaw").textContent = finger ? raw : "—";
+  $("kFinger").textContent = finger ? "finger detected" : "no finger / no data";
+  const card = $("kRiskCard"); card.dataset.r = risk;
+  $("kRisk").textContent = RISK[risk]; $("kRiskHint").textContent = RISK_HINT[risk];
+
+  // events
+  if (lastRisk !== null && risk !== lastRisk) logEvent(`Risk ${RISK[lastRisk]} → ${RISK[risk]}`, risk === 2 ? "var(--high)" : null);
+  if (lastFinger !== null && finger !== lastFinger) logEvent(finger ? "Finger placed" : "Finger removed");
+  lastRisk = risk; lastFinger = finger;
+
+  // series
+  if (finger) {
+    rawBase = rawBase === null ? raw : rawBase + (raw - rawBase) * 0.08;   // slow baseline tracker
+    const ac = raw - rawBase;
+    push(S.raw, raw); push(S.rawAc, ac); push(S.nlms, nlms);
+  } else {
+    rawBase = null; push(S.raw, null); push(S.rawAc, null); push(S.nlms, null);
+  }
+  // display-only peak marker on the decimated stream
+  let pk = null;
+  if (finger && prevPrevF !== null && prevF !== null && prevF > prevPrevF && prevF >= nlms && prevF > 0 && sampleIdx - lastPeakIdx >= 2) {
+    pk = prevF; lastPeakIdx = sampleIdx;
+  }
+  if (pk !== null && S.peak.length) S.peak[S.peak.length - 1] = pk;
+  push(S.peak, null);
+  prevPrevF = finger ? prevF : null; prevF = finger ? nlms : null; sampleIdx++;
+  push(S.bpm, bpmOk ? bpm : null); push(S.ang, ang);
+
+  updateStats(); updateLinkStats(); drawAll();
+}
+
+function std(a) {
+  const v = a.filter(x => x !== null); if (v.length < 5) return null;
+  const m = v.reduce((s, x) => s + x, 0) / v.length;
+  return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / v.length);
+}
+function updateStats() {
+  const sr = std(S.rawAc), sn = std(S.nlms);
+  $("sRaw").textContent = sr === null ? "—" : sr.toFixed(1);
+  $("sNlms").textContent = sn === null ? "—" : sn.toFixed(2);
+}
+function updateLinkStats() {
+  const now = performance.now(); rateTimes = rateTimes.filter(t => now - t < 5000);
+  $("kRate").textContent = (rateTimes.length / 5).toFixed(1);
+  $("kFrames").textContent = frames; $("kErr").textContent = bad;
+}
+setInterval(updateLinkStats, 1000);
+
+function logEvent(msg, color) {
+  const d = document.createElement("div");
+  d.innerHTML = `<time>${new Date().toLocaleTimeString()}</time>`;
+  const s = document.createElement("span"); s.textContent = msg; if (color) s.style.color = color;
+  d.appendChild(s); $("log").prepend(d);
+  while ($("log").children.length > 100) $("log").lastChild.remove();
+}
+const termLines = [];
+function termLine(l) { termLines.push(l); if (termLines.length > 40) termLines.shift(); const t = $("term"); t.textContent = termLines.join("\n"); t.scrollTop = t.scrollHeight; }
+
+// ---------- charts (plain canvas, no external libs) ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawChart(canvas, series, opt = {}) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const padL = 42, padR = 8, padT = 6, padB = 18, pw = w - padL - padR, ph = h - padT - padB;
+  let lo = Infinity, hi = -Infinity;
+  for (const s of series) for (const v of s.data) if (v !== null) { const y = v * (s.scale || 1); if (y < lo) lo = y; if (y > hi) hi = y; }
+  if (opt.min !== undefined) lo = Math.min(lo, opt.min); if (opt.max !== undefined) hi = Math.max(hi, opt.max);
+  if (!isFinite(lo)) { lo = opt.min ?? -1; hi = opt.max ?? 1; }
+  if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+  const padY = (hi - lo) * 0.08; lo -= padY; hi += padY;
+  const X = i => padL + (i + (N - series[0].data.length)) / (N - 1) * pw, Y = v => padT + (1 - (v - lo) / (hi - lo)) * ph;
+  g.font = "11px " + css("--font"); g.fillStyle = css("--muted"); g.strokeStyle = css("--grid"); g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4, y = Y(v);
+    g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+    g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1), padL - 6, y);
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (let s = 0; s <= WINDOW_S; s += 10) g.fillText(s === WINDOW_S ? "now" : `-${WINDOW_S - s}s`, padL + s / WINDOW_S * pw, h - padB + 4);
+  for (const s of series) {
+    g.strokeStyle = g.fillStyle = css(s.color); g.lineWidth = s.width || 2;
+    if (s.dots) { for (let i = 0; i < s.data.length; i++) if (s.data[i] !== null) { g.beginPath(); g.arc(X(i), Y(s.data[i] * (s.scale || 1)), 4, 0, 7); g.fill(); } continue; }
+    g.beginPath(); let pen = false;
+    for (let i = 0; i < s.data.length; i++) {
+      const v = s.data[i]; if (v === null) { pen = false; continue; }
+      const x = X(i), y = Y(v * (s.scale || 1)); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true;
+    }
+    g.stroke();
+  }
+}
+function drawAll() {
+  // scale raw AC so it shares an axis with the NLMS output
+  const sr = std(S.rawAc), sn = std(S.nlms), k = sr && sn ? sn / sr : 1;
+  drawChart($("cPpg"), [{ data: S.rawAc, color: "--raw", width: 1.5, scale: k }, { data: S.nlms, color: "--nlms" }, { data: S.peak, color: "--peak", dots: true }]);
+  drawChart($("cBpm"), [{ data: S.bpm, color: "--bpm" }], { min: 50, max: 110 });
+  drawChart($("cAng"), [{ data: S.ang, color: "--angle" }], { min: -5, max: 5 });
+}
+window.addEventListener("resize", drawAll);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+
+// ---------- connections ----------
+function setStatus(text, cls) { $("statusText").textContent = text; $("status").className = "pill " + (cls || ""); }
+function setMode(m) {
+  mode = m; const busy = m !== null;
+  $("btnSerial").disabled = $("btnBle").disabled = $("btnDemo").disabled = $("baud").disabled = busy;
+  $("btnStop").disabled = $("btnPause").disabled = !busy;
+  if (!busy) { paused = false; $("btnPause").textContent = "Pause"; }
+}
+
+async function connectSerial() {
+  if (!("serial" in navigator)) { setStatus("Web Serial needs Chrome or Edge (desktop)"); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: Number($("baud").value) });
+    setMode("serial"); setStatus(`Serial @ ${$("baud").value} baud`, "on"); logEvent("Serial connected");
+    const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(() => {});
+    reader = dec.readable.getReader();
+    while (true) { const { value, done } = await reader.read(); if (done) break; if (value) handleText(value); }
+  } catch (e) { if (mode === "serial" || !mode) setStatus("Serial: " + e.message); }
+  finally { if (mode === "serial") await disconnect(); }
+}
+
+async function connectBle() {
+  if (!("bluetooth" in navigator)) { setStatus("Web Bluetooth needs Chrome or Edge"); return; }
+  try {
+    bleDev = await navigator.bluetooth.requestDevice({ filters: [{ name: "NeuroPulse-ESP32" }], optionalServices: [BLE_SERVICE] });
+    bleDev.addEventListener("gattserverdisconnected", () => { if (mode === "ble") { logEvent("BLE link lost"); disconnect(); } });
+    const srv = await bleDev.gatt.connect(), svc = await srv.getPrimaryService(BLE_SERVICE), ch = await svc.getCharacteristic(BLE_DATA);
+    const dec = new TextDecoder();
+    ch.addEventListener("characteristicvaluechanged", e => handleText(dec.decode(e.target.value)));
+    await ch.startNotifications();
+    setMode("ble"); setStatus("BLE · NeuroPulse-ESP32", "on"); logEvent("BLE connected");
+  } catch (e) { setStatus("BLE: " + e.message); bleDev = null; }
+}
+
+// Demo: synthetic frames in the exact UART text format, 5 per second.
+let demoT = 0;
+function demoFrame() {
+  const t = demoT++ / RATE_HZ, phase = t % 90;          // 90 s scenario loop
+  const finger = !(phase > 84);                          // finger lifted for the last 6 s
+  const irregular = phase > 40 && phase < 62;
+  const hr = 72 + 4 * Math.sin(t / 9) + (irregular ? 14 * Math.sin(t * 2.3) : 0);
+  const beat = Math.sin(2 * Math.PI * (hr / 60) * t);
+  const motion = 900 * Math.sin(2 * Math.PI * 0.13 * t) + 400 * Math.sin(2 * Math.PI * 0.41 * t);
+  const raw = finger ? Math.round(52000 + 1500 * Math.sin(t / 20) + 600 * beat + motion + 150 * (Math.random() - .5)) : 0;
+  const nlms = finger ? Math.round(256 * (2.3 * beat + 0.25 * (Math.random() - .5))) : 0;
+  const drift = phase > 20 && phase < 40 ? (phase - 20) * 0.75 : phase >= 40 && phase < 50 ? 15 - (phase - 40) * 1.5 : 0;
+  const angle = Math.round(256 * (drift + 0.4 * Math.sin(t * 1.7)));
+  const irr = irregular ? Math.round(180 + 60 * Math.random()) : Math.round(25 + 20 * Math.random());
+  let risk = 0;
+  if (phase > 30 && phase < 40) risk = 3; else if (phase >= 40 && phase < 52) risk = 2;
+  else if (phase >= 52 && phase < 62) risk = 1;
+  const bpm = finger && t > 4 ? Math.round(hr) : 0;
+  const fld = v => (v < 0 ? "-" : " ") + String(Math.abs(v)).padStart(5, "0");
+  handleText([bpm, irr, angle, 0, raw, nlms, risk].map(fld).join(",") + "\n");
+}
+function startDemo() {
+  demoT = 0; setMode("demo"); setStatus("Demo data (synthetic)", "demo"); logEvent("Demo started: 90 s loop with drift, irregular pulse and finger-off");
+  demoTimer = setInterval(demoFrame, 1000 / RATE_HZ);
+}
+
+async function disconnect() {
+  const m = mode; mode = null;
+  clearInterval(demoTimer); demoTimer = null;
+  try { if (reader) { await reader.cancel(); reader = null; } } catch {}
+  try { if (port) { await port.close(); } } catch {} port = null;
+  try { if (bleDev && bleDev.gatt.connected) bleDev.gatt.disconnect(); } catch {} bleDev = null;
+  lineBuf = ""; setMode(null); setStatus("Disconnected"); if (m) logEvent("Disconnected");
+}
+
+function exportCsv() {
+  const head = "timestamp,bpm,irregularity_pct,left_angle_deg,right_angle_deg,raw_ir,nlms_out,risk\n";
+  const blob = new Blob([head + record.map(r => r.join(",")).join("\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "neuropulse_" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("btnSerial").onclick = connectSerial;
+$("btnBle").onclick = connectBle;
+$("btnDemo").onclick = startDemo;
+$("btnStop").onclick = disconnect;
+$("btnPause").onclick = () => { paused = !paused; $("btnPause").textContent = paused ? "Resume" : "Pause"; };
+$("btnClear").onclick = clearData;
+$("btnExport").onclick = exportCsv;
+$("btnTheme").onclick = () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("np-theme", r.dataset.theme); } catch {} drawAll();
+};
+try { const th = localStorage.getItem("np-theme"); if (th) document.documentElement.dataset.theme = th; } catch {}
+drawAll();
+</script>
+</body>
+</html>
