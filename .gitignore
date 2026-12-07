@@ -8,6 +8,7 @@
 !/TestBench/
 !/ppg/
 !/deliverables/
+!/docs/
 !/Asm1.asm
 
 # Inside the kept folders, drop build output, databases and backups
