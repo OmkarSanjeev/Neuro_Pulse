@@ -360,16 +360,35 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 @keyframes holo{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @media(max-width:620px){[data-skin=hud] .fc{transform:none}}
 @media(prefers-reduced-motion:reduce){[data-skin=hud] .holo .g,[data-skin=hud] .holo .wave,[data-skin=hud] .fc>.in::after{animation:none}[data-skin=hud] .holo .wave{display:none}}
-/* Resonance assembly: echo-summoning field */
-#hx{display:none}
-[data-skin=hud] #hx{display:block}
-[data-skin=hud] #fl ellipse{stroke:#c9a24a!important}
-#hx .dsh{animation:dsh 6s linear infinite}#hx .dsh2{animation:dsh 9s linear infinite reverse}
-@keyframes dsh{to{stroke-dashoffset:-240}}
-#hx text{font:600 13px "JetBrains Mono",monospace;letter-spacing:.14em}
-@media(prefers-reduced-motion:reduce){#hx .dsh,#hx .dsh2{animation:none}}
-/* Resonance blueprint grid behind the assembly */
-[data-skin=hud] .scene::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(60,199,214,.13) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(60,199,214,.13) 1px,transparent 1px) 0 0/44px 44px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 72%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 72%)}
+/* Resonance assembly: real CSS-3D scene with a moving camera */
+.s3,.cam{display:none}
+[data-skin=hud] #asv{display:none}
+[data-skin=hud] .s3{display:block;position:absolute;inset:0;perspective:1700px;perspective-origin:50% 44%}
+.w3,.p3,.b3,.fl3,.pl{transform-style:preserve-3d;position:absolute;left:50%;top:50%;width:0;height:0}
+.f{position:absolute;left:0;top:0;border:1px solid rgba(255,255,255,.28);opacity:var(--o,1);box-shadow:0 0 calc(var(--gl,0)*1px) rgba(60,199,214,.9),inset 0 0 calc(var(--gl,0)*.5px) rgba(60,199,214,.6);overflow:hidden}
+.f b{position:absolute;display:block}
+.f .ins{inset:7%;border:1.5px solid rgba(0,0,0,.28);background:rgba(0,0,0,.08)}
+.f .hl{width:9px;height:9px;border-radius:50%;background:#0d0f13;top:50%;margin-top:-4.5px}
+.f .led{width:10px;height:10px;border-radius:50%}
+.f .pin{left:8%;right:8%;height:5px;background:repeating-linear-gradient(90deg,#f7d27a 0 4px,transparent 4px 9px)}
+.f .cells{inset:10%;background:linear-gradient(90deg,transparent 0 12%,#0d0f13 12% 16%,transparent 16% 100%) 0 0/16.66% 100%,linear-gradient(transparent 0 12%,#0d0f13 12% 16%,transparent 16% 100%) 0 0/100% 16.66%,#3cc7d6;box-shadow:0 0 12px #3cc7d6}
+.f svg{position:absolute;inset:8%;width:84%;height:84%}
+.fl3{background:linear-gradient(rgba(60,199,214,.22) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(60,199,214,.22) 1px,transparent 1px) 0 0/48px 48px;-webkit-mask-image:radial-gradient(circle,#000 25%,transparent 68%);mask-image:radial-gradient(circle,#000 25%,transparent 68%);border-radius:50%}
+.fl3 .rg{position:absolute;left:50%;top:50%;border-radius:50%;border:1.5px dashed rgba(201,162,74,.8);animation:rgs 30s linear infinite}
+.fl3 .rg.b{border-color:rgba(60,199,214,.7);border-style:dotted;animation-direction:reverse;animation-duration:44s}
+@keyframes rgs{to{transform:rotate(360deg)}}
+.fl3 .rp{position:absolute;left:50%;top:50%;width:360px;height:360px;margin:-180px;border-radius:50%;border:2px solid rgba(60,199,214,.8);opacity:0;animation:rpl 3.6s cubic-bezier(.2,.6,.3,1) infinite}
+.fl3 .rp.b{animation-delay:1.8s;border-color:rgba(201,162,74,.8)}
+@keyframes rpl{0%{transform:scale(.3);opacity:var(--rp,0)}100%{transform:scale(2.2);opacity:0}}
+.pl{background:linear-gradient(90deg,transparent,rgba(60,199,214,.5),transparent);-webkit-mask-image:linear-gradient(transparent,#000 40%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 40%,#000 70%,transparent);opacity:var(--bm,0)}
+.sp3{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#c9a24a;box-shadow:0 0 8px 2px rgba(201,162,74,.9)}
+[data-skin=hud] .cam{display:flex;flex-direction:column;justify-content:space-between;position:absolute;inset:0;pointer-events:none;padding:6px 4px;font:600 12px "JetBrains Mono",monospace;letter-spacing:.14em;color:#17808b}
+.cam div{display:flex;gap:14px;align-items:center}
+.cam .rec{width:9px;height:9px;border-radius:50%;background:#e0465a;animation:hcb 1.2s infinite}
+.cam b{color:#b8913a;font-weight:700}
+.cam::before,.cam::after{content:"";position:absolute;width:22px;height:22px;border:1.5px solid #c9a24a}
+.cam::before{left:0;top:0;border-right:0;border-bottom:0}.cam::after{right:0;bottom:0;border-left:0;border-top:0}
+@media(prefers-reduced-motion:reduce){.fl3 .rg,.fl3 .rp,.cam .rec{animation:none}}
 #warp{position:fixed;inset:0;z-index:100;pointer-events:none;display:none;background:#15171c;color:#e9e7e0;place-items:center;overflow:hidden}
 #warp::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(201,162,74,.18) 0 1px,transparent 1px 14px)}
 #warp b{position:relative;font:700 clamp(22px,3vw,34px) "Chakra Petch",sans-serif;display:flex;align-items:center;gap:14px}
@@ -468,6 +487,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
   </div>
   <div class="scene" id="scene" role="img" aria-label="Isometric NeuroPulse wristband assembling from strap, pod, PPG sensor, motion sensor, FPGA and lid">
    <svg id="asv" viewBox="-480 -320 960 600" preserveAspectRatio="xMidYMid meet"></svg>
+   <div class="s3" id="s3" aria-hidden="true"><div class="w3" id="w3"></div></div>
+   <div class="cam" aria-hidden="true"><div><i class="rec"></i><span>REC</span><b id="camt">CAM 01 · OVERHEAD SCAN</b></div><div><span id="sync">RESONANCE SYNC 000%</span></div></div>
    <div class="bub" id="bub" aria-hidden="true"><i class="h"></i><b id="bubn">72</b><small>BPM<br>regular rhythm</small></div>
   </div>
  </div>
@@ -741,17 +762,9 @@ s.innerHTML=`<defs><radialGradient id="sh"><stop offset="0" style="stop-color:va
 <ellipse id="shd" cx="0" cy="30" rx="400" ry="130" fill="url(#sh)" opacity=".4"/>
 <ellipse id="redg" cx="${rg[0]}" cy="${rg[1]}" rx="130" ry="55" fill="url(#rg)" opacity="0"/>
 <g id="rings" opacity="0">${['','b','c'].map(c=>`<ellipse class="ring ${c}" cx="${r0[0]}" cy="${r0[1]}" rx="${(60*3.8*1.2247).toFixed(0)}" ry="${(60*3.8*.7071).toFixed(0)}" fill="none" style="stroke:var(--pulse)" stroke-width="2"/>`).join('')}</g>
-<g id="gd"><g id="hx" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3cc7d6" stop-opacity="0"/><stop offset="1" stop-color="#3cc7d6" stop-opacity=".75"/></linearGradient></defs>
-<ellipse class="dsh" cx="${r0[0]}" cy="${r0[1]}" rx="320" ry="185" fill="none" stroke="#c9a24a" stroke-width="1.5" stroke-dasharray="14 12" opacity=".7"/>
-<ellipse class="dsh2" cx="${r0[0]}" cy="${r0[1]}" rx="352" ry="203" fill="none" stroke="#3cc7d6" stroke-width="1.2" stroke-dasharray="2 10" opacity=".7"/>
-<path id="wv1" fill="none" stroke="#3cc7d6" stroke-width="2"/><path id="wv2" fill="none" stroke="#c9a24a" stroke-width="1.5" opacity=".8"/>
-<polygon id="bmr" points="${r0[0]-26},${r0[1]} ${r0[0]+26},${r0[1]} ${r0[0]+4},-330 ${r0[0]-4},-330" fill="url(#bm)" opacity="0"/>
-<g id="spk">${Array.from({length:26},()=>'<circle r="2.2" fill="#c9a24a" opacity="0"/>').join('')}</g>
-<text id="syt" x="-455" y="262" fill="#3cc7d6">RESONANCE SYNC 000%</text></g>${parts.map(()=>'<line stroke-dasharray="3 6" stroke-width="1.4" style="stroke:var(--ind)" opacity="0"/>').join('')}</g>${parts.map(p=>`<g id="g_${p.id}">${p.svg}</g>`).join('')}<g id="fl">${parts.map(p=>{const q=A.pt(...p.c);return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="70" ry="30" fill="none" style="stroke:var(--ind)" stroke-width="2" opacity="0"/>`}).join('')}</g>`;
+<g id="gd">${parts.map(()=>'<line stroke-dasharray="3 6" stroke-width="1.4" style="stroke:var(--ind)" opacity="0"/>').join('')}</g>${parts.map(p=>`<g id="g_${p.id}">${p.svg}</g>`).join('')}<g id="fl">${parts.map(p=>{const q=A.pt(...p.c);return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="70" ry="30" fill="none" style="stroke:var(--ind)" stroke-width="2" opacity="0"/>`}).join('')}</g>`;
 parts.forEach(p=>{p.el=$('g_'+p.id);p.q=A.pt(...p.c)});
-const gds=[...$('gd').querySelectorAll(':scope>line')],fls=[...$('fl').children],spk=[...$('spk').children],wv1=$('wv1'),wv2=$('wv2'),bmr=$('bmr'),syt=$('syt');
-parts.forEach((p,i)=>p.a=i*6.283/7+.5);
-const ring=(Rx,Ry,n,amp,t,ph)=>{let d='';for(let j=0;j<=96;j++){const th=j/96*6.283,r=1+amp*Math.sin(n*th+t+ph);d+=(j?'L':'M')+(+r0[0]+Math.cos(th)*Rx*r).toFixed(1)+' '+(+r0[1]+Math.sin(th)*Ry*r).toFixed(1)}return d+'Z'};
+const gds=[...$('gd').querySelectorAll(':scope>line')],fls=[...$('fl').children];
 const cells=[...s.querySelectorAll('.cell')],dots=[...s.querySelectorAll('.dot')],lp=$('lp'),rings=$('rings'),shd=$('shd'),redg=$('redg');
 const steps=[...$('steps').children],cuts=[0,.10,.24,.38,.50,.62,.76];
 const asm=document.querySelector('.asm'),bub=$('bub'),prog=$('prog');
@@ -759,21 +772,15 @@ const ez=t=>t<0?0:t>1?1:1-(1-t)**3;
 let P=calm?1:0,lastStep=-1;
 function render(time){
  const hud=root.dataset.skin==='hud';
+ if(hud){render3d(time);return}
  parts.forEach((p,i)=>{
   const t=(P-p.w[0])/(p.w[1]-p.w[0]),e=ez(t),k=1-e,bob=calm?0:Math.sin(time/700+i*1.3)*6*k;let dx=p.from[0]*k,dy=p.from[1]*k+bob;
-  if(hud){const a=p.a+k*2.6,R=400*k;dx=Math.cos(a)*R;dy=Math.sin(a)*R*.5-120*k}
   p.el.setAttribute('transform',`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
-  p.el.setAttribute('opacity',(hud?(e>=1?1:(.18+.82*e)*(.82+.18*Math.sin(time/45+i*7))):.5+.5*e).toFixed(2));
-  const fs=hud&&k>.01?`drop-shadow(0 0 ${(3+12*k).toFixed(0)}px rgba(60,199,214,.9))`:'';if(p.fs!==fs){p.el.style.filter=fs;p.fs=fs}
+  p.el.setAttribute('opacity',(.5+.5*e).toFixed(2));
   const g=gds[i];g.setAttribute('x1',p.q[0]);g.setAttribute('y1',p.q[1]);g.setAttribute('x2',(+p.q[0]+dx).toFixed(1));g.setAttribute('y2',(+p.q[1]+dy).toFixed(1));
-  g.setAttribute('opacity',(!hud&&k>.02?Math.min(1,k*1.6)*.7:0).toFixed(2));
+  g.setAttribute('opacity',(k>.02?Math.min(1,k*1.6)*.7:0).toFixed(2));
   const f=(P-p.w[1])/.06,fe=fls[i];fe.setAttribute('opacity',(f>0&&f<1?(1-f)*.9:0).toFixed(2));fe.setAttribute('transform',`translate(0 0)`);fe.setAttribute('rx',(60+f*70).toFixed(0));fe.setAttribute('ry',(26+f*30).toFixed(0));
  });
- if(hud){const fin=ez((P-.85)/.12),T=time/320;
-  wv1.setAttribute('d',ring(240,139,7,.11*(1-fin)+.008,T,0));wv2.setAttribute('d',ring(190,110,11,.07*(1-fin)+.006,-T*1.4,1));
-  bmr.setAttribute('opacity',(.75*ez((P-.45)/.3)*(1-ez((P-.9)/.08))).toFixed(2));
-  spk.forEach((c,j)=>{const u=((time/2800+j/26)%1),a=j*2.4+u*1.5,r=(1-u)*430*(1-P*.6);c.setAttribute('cx',(+r0[0]+Math.cos(a)*r).toFixed(1));c.setAttribute('cy',(+r0[1]+Math.sin(a)*r*.55).toFixed(1));c.setAttribute('opacity',(Math.sin(u*3.1416)*.9*(1-fin)).toFixed(2))});
-  const pc=Math.round(P*100);syt.textContent=pc>=100?'RESONANCE LOCKED':'RESONANCE SYNC '+String(pc).padStart(3,'0')+'%'}
  const lit=Math.round(ez((P-.62)/.13)*cells.length);
  cells.forEach((c,i)=>c.setAttribute('opacity',((i*7)%36)<lit?'.95':'0'));
  const done=ez((P-.88)/.1);
@@ -785,6 +792,58 @@ function render(time){
  bub.classList.toggle('on',done>.6);
  let st=0;cuts.forEach((c,i)=>{if(P>=c)st=i});
  if(st!==lastStep){steps.forEach((li,i)=>li.classList.toggle('on',i===st));lastStep=st}
+}
+
+/* ---------- Resonance assembly: CSS-3D scene, scroll-driven camera ---------- */
+const S3=$('s3'),W3=$('w3'),camt=$('camt'),syn=$('sync');
+let U=3,B3=null,bw=0;
+const SH=[[0,66,-28,.56,0,30],[.28,44,30,.8,0,15],[.50,26,-40,1.45,0,45],[.74,9,64,1.0,0,5],[1,30,-32,1.12,0,20]];
+const CAMN=['CAM 01 · OVERHEAD SCAN','CAM 02 · ORBIT ASCENT','CAM 03 · SENSOR CLOSE-UP','CAM 04 · LOW ANGLE','CAM 05 · HERO · LOCKED'];
+const sm=t=>t*t*(3-2*t);
+function build3(){
+ U=Math.max(1.8,S3.clientWidth/250);bw=S3.clientWidth;
+ const face=(w,h,tf,bg,inner='')=>`<i class="f" style="width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px;transform:${tf};background:${bg}">${inner}</i>`;
+ const box=(w,d,h,c,x,y,z,top='')=>{const W=w*U,D=d*U,H=h*U;
+  return `<div class="b3" style="transform:translate3d(${x*U}px,${-y*U}px,${z*U}px)">`+face(W,H,`translateZ(${D/2}px)`,c[1])+face(W,H,`rotateY(180deg) translateZ(${D/2}px)`,c[1])+face(D,H,`rotateY(90deg) translateZ(${W/2}px)`,c[2])+face(D,H,`rotateY(-90deg) translateZ(${W/2}px)`,c[2])+face(W,D,`rotateX(90deg) translateZ(${H/2}px)`,c[0],top)+face(W,D,`rotateX(-90deg) translateZ(${H/2}px)`,c[2])+'</div>'};
+ const pulse='<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 22H18l4-6 5 22 5-30 4 14h10l4-4 5 8h45" fill="none" stroke="#5fe3f0" stroke-width="2.4" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #3cc7d6)"/></svg>';
+ const hl=n=>Array.from({length:n},(_,i)=>`<b class="hl" style="left:${12+i*12}%"></b>`).join('');
+ B3=[
+  {from:[-210,-30,80],ry:38,w:[.10,.26],c:[-78,1.5,0],html:box(68,25,3,STRAP,-78,1.5,0,hl(4))},
+  {from:[0,-70,0],ry:0,w:[.10,.26],c:[0,4.5,0],html:box(88,42,9,WH,0,4.5,0,'<b class="ins"></b>')},
+  {from:[210,-30,80],ry:-38,w:[.10,.26],c:[78,1.5,0],html:box(68,25,3,STRAP,78,1.5,0)+box(6,30,5,WH,107,2.5,0)},
+  {from:[-40,100,50],ry:220,w:[.24,.40],c:[-26,10.2,0],html:box(20,18,2.4,PUR,-26,10.2,0,'<b class="led" style="left:18%;top:22%;background:#ff3d5e;box-shadow:0 0 8px #ff3d5e"></b><b class="led" style="left:18%;top:58%;background:#7a1430"></b>')+box(5,6,.9,CHIP,-20,11.9,0)},
+  {from:[40,150,-30],ry:-170,w:[.38,.52],c:[23,10.2,0],html:box(18,18,2.4,BLU,23,10.2,0)+box(6,6,1.3,CHIP,25,11.9,0)},
+  {from:[0,200,0],ry:130,w:[.50,.64],c:[0,10.2,0],html:box(30,30,2.4,PCB,0,10.2,0,'<b class="pin" style="top:4%"></b><b class="pin" style="bottom:4%"></b>')+box(12,12,2,CHIP,0,12.4,0,'<b class="cells"></b>')},
+  {from:[0,260,0],ry:-100,w:[.76,.92],c:[0,13.5,0],html:box(88,42,4,LID,0,13.5,0,'<b class="ins" style="background:#0c1d20;border-color:#c9a24a"></b>'+pulse+'<b class="led" style="right:5%;bottom:8%;background:#e0465a;box-shadow:0 0 6px #e0465a"></b>')}
+ ];
+ W3.innerHTML=`<div class="fl3" style="width:${900*U/3.2}px;height:${900*U/3.2}px;margin:${-450*U/3.2}px 0 0 ${-450*U/3.2}px;transform:translateY(${2*U}px) rotateX(90deg)"><i class="rg" style="width:${300*U/3.2}px;height:${300*U/3.2}px;margin:${-150*U/3.2}px"></i><i class="rg b" style="width:${380*U/3.2}px;height:${380*U/3.2}px;margin:${-190*U/3.2}px"></i><i class="rp"></i><i class="rp b"></i></div>`
+  +'<div class="pl" style="width:'+110*U/3.2+'px;height:'+560*U/3.2+'px;margin:'+(-560*U/3.2+2*U)+'px 0 0 '+(-55*U/3.2)+'px"></div><div class="pl" style="width:'+110*U/3.2+'px;height:'+560*U/3.2+'px;margin:'+(-560*U/3.2+2*U)+'px 0 0 '+(-55*U/3.2)+'px;transform:rotateY(90deg)"></div>'
+  +B3.map(b=>`<div class="p3" style="transform-origin:${b.c[0]*U}px ${-b.c[1]*U}px 0">${b.html}</div>`).join('')
+  +Array.from({length:30},()=>'<i class="sp3"></i>').join('');
+ const ps=W3.querySelectorAll('.p3');B3.forEach((b,i)=>b.el=ps[i]);
+ B3.sp=[...W3.querySelectorAll('.sp3')];B3.pl=[...W3.querySelectorAll('.pl')];B3.fl=W3.querySelector('.fl3');
+}
+function render3d(time){
+ if(!B3||Math.abs(S3.clientWidth-bw)>40)build3();
+ B3.forEach((b,i)=>{
+  const t=(P-b.w[0])/(b.w[1]-b.w[0]),e=ez(t),k=1-e,f=(P-b.w[1])/.05;
+  const fl=k>.01?Math.sin(time/45+i*7)*.15+.85:1;
+  b.el.style.transform=`translate3d(${b.from[0]*U*k}px,${-b.from[1]*U*k}px,${b.from[2]*U*k}px) rotateY(${b.ry*k}deg) rotateX(${k*18}deg)`;
+  b.el.style.setProperty('--o',(e>=1?1:(.2+.8*e)*fl).toFixed(2));
+  b.el.style.setProperty('--gl',Math.max(k>.01?4+24*k:0,f>0&&f<1?(1-f)*34:0).toFixed(0));
+ });
+ let a=0;for(let i=0;i<SH.length-1;i++)if(P>=SH[i][0])a=i;
+ const A=SH[a],Bn=SH[Math.min(a+1,SH.length-1)],u=Bn===A?0:sm(Math.min(1,Math.max(0,(P-A[0])/(Bn[0]-A[0]))));
+ const l=j=>A[j]+(Bn[j]-A[j])*u,idle=P>.92?Math.sin(time/1700)*5:0;
+ W3.style.transform=`translate3d(${l(4)}px,${l(5)}px,0) scale(${l(3)}) rotateX(${-l(1)}deg) rotateY(${l(2)+idle}deg)`;
+ const done=ez((P-.88)/.1),bm=.9*ez((P-.4)/.3)*(1-ez((P-.9)/.08));
+ B3.pl.forEach(e=>e.style.setProperty('--bm',bm.toFixed(2)));B3.fl.style.setProperty('--rp',(.25+.5*ez(P/.8)).toFixed(2));
+ B3.sp.forEach((e,j)=>{const w=((time/3200+j/30)%1),an=j*2.4+w*3,r=(1-w)*330*U/3.2*(1-P*.55);e.style.transform=`translate3d(${Math.cos(an)*r}px,${-(w*170+10)*U/3.2*(1-P*.5)}px,${Math.sin(an)*r}px)`;e.style.opacity=(Math.sin(w*3.1416)*(1-done)).toFixed(2)});
+ const ci=P<.14?0:P<.38?1:P<.62?2:P<.86?3:4;if(camt.dataset.i!=ci){camt.dataset.i=ci;camt.textContent=CAMN[ci]}
+ const pc=Math.round(P*100),st=pc>=100?'RESONANCE LOCKED':'RESONANCE SYNC '+String(pc).padStart(3,'0')+'%';if(syn.textContent!==st)syn.textContent=st;
+ bub.classList.toggle('on',done>.6);
+ let st2=0;cuts.forEach((c,i)=>{if(P>=c)st2=i});
+ if(st2!==lastStep){steps.forEach((li,i)=>li.classList.toggle('on',i===st2));lastStep=st2}
 }
 function measure(){
  const r=asm.getBoundingClientRect(),span=asm.offsetHeight-innerHeight;
