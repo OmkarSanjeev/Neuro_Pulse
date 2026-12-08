@@ -12,6 +12,8 @@ An FPGA prototype that reads a wrist PPG sensor (MAX30102) and two motion sensor
 | `Driver_armdrift/simulation/rtl/` | Self-checking testbenches: I2C with two MPU6050s, arm test, pulse and risk, full KEY1-to-risk path. |
 | `Driver/` | Earlier pulse-only build (3,671 logic elements, +3.387 ns), ESP32 BLE bridge sketch, web dashboards. |
 | `TestBench/`, `ppg/` | Earlier test projects and the MAX30102 sanity design. |
+| `model/` | Python model of the Driver_armdrift pipeline (NLMS, smoother, peak detector, interval analyser, arm-drift test, CORDIC tilt, risk fusion), synthetic-data generators, demo and unit tests. See `model/README.md`. |
+| `slides_build/` | IEEE paper presentation (`NeuroPulse_Paper_Presentation_v3.pptx`, BEC ECE template) and the scripts that generate it (`build2.js`, `wiring.py`). |
 | `deliverables/landing/` | The animated project landing page (`index.html`, single file). |
 | `*.md` | Module reports, LMS filter report, wristband layout spec, report revision patch. |
 
@@ -22,6 +24,22 @@ An FPGA prototype that reads a wrist PPG sensor (MAX30102) and two motion sensor
 ## Build
 
 Open `Driver_armdrift/NeuroPulse.qpf` in Quartus Prime 24.1 Lite and compile. The testbenches run in Questa/ModelSim. Build output (`db/`, `output_files/`, simulation dumps) is not committed.
+
+## Python model
+
+`model/` reproduces the latest RTL in Python so that filter, rhythm and arm-test behaviour can be studied without the board.
+
+```
+cd model
+python demo.py [--plot]            # filter, rhythm, arm-drift and tilt studies on synthetic data
+python -m unittest -v test_model   # includes a replay of tb_neuropulse_rtl.sv
+```
+
+The model is checked against the RTL testbench expectations, not bit-for-bit against RTL simulation output. Studies use synthetic data and are not clinical results.
+
+## Paper presentation
+
+`slides_build/NeuroPulse_Paper_Presentation_v3.pptx` presents the paper. Wiring in Fig. 4 shows the DE2-115 TX line feeding the ESP32 only (the ESP32 talks to the dashboard over BLE). Regenerate with `node build2.js` (needs `pptxgenjs`).
 
 ## Landing page
 
