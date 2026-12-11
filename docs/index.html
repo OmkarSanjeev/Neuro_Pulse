@@ -161,6 +161,8 @@ nav .btn{min-height:40px;padding:0 18px;font-size:14.5px}
 @media(min-width:1001px){.orbit{position:absolute;inset:0;height:auto;pointer-events:none;z-index:1}}
 @media(min-width:1001px) and (max-width:1279px){.fc{scale:.74}.fc.b{display:none}.hcopy{max-width:640px}}
 @media(prefers-reduced-motion:reduce){.hcopy .fl,.holo{animation:none}}
+.obj .n{display:block;font:800 40px/1 var(--disp),Sora,sans-serif;color:var(--ind);opacity:.3;margin-bottom:10px}
+.obj li:last-child{border-color:var(--pulse)}
 /* assembly */
 .asm{height:600vh;position:relative;background:var(--soft)}
 .stick{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:24px;padding:84px max(5vw,16px) 28px;max-width:1440px;margin-inline:auto}
@@ -326,8 +328,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 [data-skin=hud] .lcd{background:#15171c;box-shadow:inset 0 0 0 1px #c9a24a}
 [data-skin=hud] .lcd pre{background:#0c1d20;color:#5fe3f0;border-radius:0;text-shadow:0 0 8px rgba(60,199,214,.6)}
 [data-skin=hud] .cmp i,[data-skin=hud] .cmp i::after,[data-skin=hud] .lr i,[data-skin=hud] .lr i::after{border-radius:0}
-[data-skin=hud].js .rv,[data-skin=hud].js .rv.zm{transform:none;opacity:1;clip-path:inset(0 100% 0 0)}
-[data-skin=hud].js .rv.in{clip-path:inset(0 0 0 0)}
+[data-skin=hud].js .rv,[data-skin=hud].js .rv.zm{transform:translateX(-28px)}
+[data-skin=hud].js .rv.in,[data-skin=hud].js .rv.zm.in{transform:none}
 /* Resonance hero: cinematic 3D, depth field, AR glass */
 [data-skin=hud] nav:not(.solid){--ink:#eef0ff;--mute:#c4c8d0;--ind:#3cc7d6;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.28)}
 [data-skin=hud] .hero{--ink:#ecebe6;--mute:#a4a8ae;--ind:#3cc7d6;--acc2:#c9a24a;--card:rgba(17,20,25,.7);--line:rgba(236,235,230,.25);--glow:60,199,214;--ringc:201,162,74;--r1:rgba(201,162,74,.5);color:var(--ink);
@@ -414,6 +416,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 <div id="warp" aria-hidden="true"><b id="warpt">Resonance mode</b><i></i></div>
 <nav id="nav" aria-label="Sections">
  <a class="mark" href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="8"/><path d="M5 16h5l2-6 4 12 3-9 2 3h4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>NeuroPulse</a>
+ <a class="l" href="#objectives">Objectives</a>
  <a class="l" href="#build-it">Assembly</a>
  <a class="l" href="#hub">Signal path</a>
  <a class="l" href="#armtest">Arm test</a>
@@ -469,6 +472,20 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
  <div class="ecg" aria-hidden="true"><svg viewBox="0 0 1600 80" preserveAspectRatio="none"><path d="M0 54H330l20-8 14 8h40l14-40 18 64 14-40 12 16h300l20-8 14 8h40l14-40 18 64 14-40 12 16h300l20-8 14 8h40l14-40 18 64 14-40 12 16H1600" fill="none" stroke-width="2" stroke-linejoin="round"/></svg></div>
 </header>
 <div class="marq" aria-hidden="true"><div id="mq"><span>Verilog RTL</span><span>Cyclone IV E</span><span>MAX30102 PPG</span><span>2× MPU6050</span><span>Normalised LMS</span><span>Median BPM</span><span>CORDIC tilt</span><span>I²C 100 kHz</span><span>UART 9600</span><span>ESP32 BLE</span><span>Questa testbenches</span></div></div>
+
+<section class="band" id="objectives">
+ <div class="wrap">
+  <h2 class="rv">Five objectives, one wristband</h2>
+  <p class="lede rv">NeuroPulse is built to turn a noisy wrist pulse into an early stroke-risk signal, entirely in hardware.</p>
+  <ol class="flow obj">
+   <li class="rv zm"><span class="n">01</span><span class="k">max30102</span><h3>Acquire PPG</h3><p>Read the pulse optically with the MAX30102 red and IR sensor, 100 samples a second over I²C.</p></li>
+   <li class="rv zm" style="--d:.07s"><span class="n">02</span><span class="k">lms_adaptive_filter</span><h3>Reduce motion artefacts</h3><p>Cancel wrist-movement noise with a normalised LMS filter fed by the MPU6050 accelerometer.</p></li>
+   <li class="rv zm" style="--d:.14s"><span class="n">03</span><span class="k">pulse_interval_analyzer</span><h3>Count beats and RR intervals</h3><p>Detect each beat, time the gaps between them, and report heart rate from the median interval.</p></li>
+   <li class="rv zm" style="--d:.21s"><span class="n">04</span><span class="k">irregularity check</span><h3>Estimate pulse irregularity</h3><p>Flag a rhythm whose beat-to-beat intervals vary by more than 20%.</p></li>
+   <li class="rv zm" style="--d:.28s"><span class="n">05</span><span class="k">arm_drift_test + risk_fusion_engine</span><h3>Fuse arm drift into a risk level</h3><p>Measure drift between both arms and combine it with the pulse into a real-time stroke risk level.</p></li>
+  </ol>
+ </div>
+</section>
 
 <section class="asm" id="build-it">
  <div class="stick">
@@ -987,7 +1004,7 @@ const count=el=>{
 if('IntersectionObserver' in window&&!calm){
  document.querySelectorAll('.hstat b[data-n]').forEach(count);
  if(isHud())setTimeout(()=>scramble(document.querySelector('.scr-t')),300);
- const all=[...document.querySelectorAll('main .rv')];
+ const all=[...document.querySelectorAll('main .rv,#objectives .rv')];
  all.forEach(el=>{const sib=[...el.parentElement.children].filter(c=>c.classList.contains('rv'));el.style.setProperty('--d',Math.min(sib.indexOf(el),7)*.08+'s')});
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;el.classList.add('in');io.unobserve(el);const b=el.closest('.figs')&&el.querySelector('b');if(b)count(b);if(isHud()&&el.tagName==='H2')scramble(el)}),{threshold:.12,rootMargin:'0px 0px -6% 0px'});
  root.classList.add('js');
