@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroPulse ESP32 Dashboard</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--line:#262d38;--text:#e6edf3;--muted:#8b96a5;
+  --bpm:#ff6b81;--x:#4cc9f0;--y:#f6bd60;--z:#9be37a;--pitch:#c4a1ff;--roll:#4cc9f0;--ir:#ff9f68;
+  --ok:#3fb950;--warn:#f0b429;--bad:#f85149;--accent:#4cc9f0;
+}
+:root.light{
+  --bg:#f4f6f9;--panel:#fff;--line:#dde2e9;--text:#1b2430;--muted:#5d6877;
+  --bpm:#d6336c;--x:#0b7fab;--y:#b7791f;--z:#2f9e44;--pitch:#7048e8;--roll:#0b7fab;--ir:#d9480f;--accent:#0b7fab;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--muted);font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.pill.on .dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.pill.demo .dot{background:var(--warn)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+button,select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#06121a;font-weight:600}
+.sep{flex:1}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(6,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.label{color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.value{font-size:30px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.unit{font-size:13px;color:var(--muted);font-weight:500;margin-left:4px}
+.hint{color:var(--muted);font-size:12px;margin-top:2px;min-height:17px}
+.state-still{color:var(--ok)}.state-moving{color:var(--warn)}.state-none{color:var(--muted)}
+.charts{grid-template-columns:1fr 1fr;margin-top:12px}
+.chart-card{padding:12px 12px 8px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.legend b{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
+canvas{width:100%;height:190px;display:block}
+.wide{grid-column:1/-1}
+.wide canvas{height:170px}
+.lower{grid-template-columns:1fr 1fr;margin-top:12px}
+.log,.term{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;height:150px;overflow:auto;margin-top:8px;white-space:pre-wrap}
+.log div{border-bottom:1px solid var(--line);padding:2px 0}
+.log span{color:var(--muted);margin-right:8px}
+.term{color:var(--muted)}
+.note{color:var(--muted);font-size:12px;margin-top:14px;line-height:1.55}
+code{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.charts,.lower{grid-template-columns:1fr}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.value{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>NeuroPulse ESP32 Dashboard</h1>
+    <div class="sub">MAX30102 pulse + MPU-6050 motion · live over USB serial or BLE · educational prototype, not a medical device</div>
+  </div>
+  <span id="status" class="pill"><span class="dot"></span><span id="statusText">Disconnected</span></span>
+</header>
+
+<div class="toolbar">
+  <button id="btnSerial" class="primary" title="ESP32 over USB (Chrome/Edge)">Connect USB</button>
+  <select id="baud" title="Baud rate"><option>9600</option><option>57600</option><option selected>115200</option><option>230400</option><option>921600</option></select>
+  <button id="btnBle" title="ESP32 advertising as NeuroPulse-ESP32">Connect BLE</button>
+  <button id="btnDemo">Demo</button>
+  <button id="btnStop" disabled>Disconnect</button>
+  <span class="sep"></span>
+  <select id="win" title="Time window"><option value="15">15 s</option><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option><option value="300">5 min</option></select>
+  <button id="btnPause" disabled>Pause</button>
+  <button id="btnClear">Clear</button>
+  <button id="btnLoad" title="Replay a recorded CSV (e.g. still.csv)">Load CSV</button>
+  <button id="btnExport" disabled>Export CSV</button>
+  <button id="btnTheme">Theme</button>
+  <input id="file" type="file" accept=".csv,.txt" hidden>
+</div>
+
+<section class="grid kpis">
+  <div class="card"><div class="label">Heart rate</div><div class="value"><span id="kBpm">—</span><span class="unit">BPM</span></div><div class="hint" id="kBpmHint">waiting for data</div></div>
+  <div class="card"><div class="label">Motion</div><div class="value state-none" id="kState">—</div><div class="hint" id="kStateHint">gyro activity</div></div>
+  <div class="card"><div class="label">Pitch / Roll</div><div class="value"><span id="kPitch">—</span><span class="unit">° /</span> <span id="kRoll">—</span><span class="unit">°</span></div><div class="hint">from accelerometer</div></div>
+  <div class="card"><div class="label">Accel |a|</div><div class="value"><span id="kAcc">—</span><span class="unit">g</span></div><div class="hint">1.00 g when at rest</div></div>
+  <div class="card"><div class="label">Gyro |ω|</div><div class="value"><span id="kGyro">—</span><span class="unit">°/s</span></div><div class="hint" id="kGyroHint">vector magnitude</div></div>
+  <div class="card"><div class="label">Link</div><div class="value"><span id="kRate">0.0</span><span class="unit">rows/s</span></div><div class="hint"><span id="kRows">0</span> rows · <span id="kBad">0</span> bad</div></div>
+</section>
+
+<section class="grid charts">
+  <div class="card chart-card wide">
+    <div class="chart-head"><div class="label">Heart rate (0 = no valid estimate, shown as a gap)</div><div class="legend" id="lgBpm"></div></div>
+    <canvas id="cBpm"></canvas>
+  </div>
+  <div class="card chart-card wide" id="irCard" hidden>
+    <div class="chart-head"><div class="label">Raw IR (PPG)</div><div class="legend" id="lgIr"></div></div>
+    <canvas id="cIr"></canvas>
+  </div>
+  <div class="card chart-card">
+    <div class="chart-head"><div class="label">Accelerometer (g)</div><div class="legend" id="lgAcc"></div></div>
+    <canvas id="cAcc"></canvas>
+  </div>
+  <div class="card chart-card">
+    <div class="chart-head"><div class="label">Gyroscope (°/s)</div><div class="legend" id="lgGyr"></div></div>
+    <canvas id="cGyr"></canvas>
+  </div>
+  <div class="card chart-card wide">
+    <div class="chart-head"><div class="label">Tilt (°)</div><div class="legend" id="lgTilt"></div></div>
+    <canvas id="cTilt"></canvas>
+  </div>
+</section>
+
+<section class="grid lower">
+  <div class="card"><div class="label">Events</div><div class="log" id="log"></div></div>
+  <div class="card"><div class="label">Raw stream (last 40 lines)</div><div class="term" id="term"></div></div>
+</section>
+
+<p class="note">
+  Expected rows from <code>esp32_ppg_mpu_logger.ino</code>: <code>time_ms,ax,ay,az,gx,gy,gz,bpm</code> at 10 rows/s. An optional ninth column <code>ir</code> adds a raw PPG chart.
+  Accelerometer is ±2 g (16384 LSB/g), gyro ±250 °/s (131 LSB/°/s). Pitch and roll assume the sensor is not accelerating. "Moving" uses the firmware's own rule, |gx|+|gy|+|gz| ≥ 2500 raw counts, which is when the firmware discards pulse beats.
+  Web Serial and Web Bluetooth need Chrome or Edge over <code>https://</code> or <code>localhost</code> (opening the file directly also works in most builds). Hover a chart to read values.
+</p>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const BLE_SERVICE = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+const BLE_DATA    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+const ACC_LSB = 16384, GYR_LSB = 131, MOTION_RAW = 2500, MAX_SAMPLES = 3200;
+
+// ---------- data store ----------
+const D = {t:[],ax:[],ay:[],az:[],gx:[],gy:[],gz:[],bpm:[],ir:[],amag:[],gmag:[],pitch:[],roll:[]};
+const KEYS = Object.keys(D);
+let hasIr = false, paused = false, mode = null, dirty = true;
+let rows = 0, bad = 0, rateTimes = [], lineBuf = "", lastMoving = null, lastHadBpm = null;
+const record = [];
+
+function clearData() {
+  KEYS.forEach(k => D[k].length = 0);
+  record.length = 0; rows = 0; bad = 0; rateTimes = []; hasIr = false;
+  $("irCard").hidden = true; $("btnExport").disabled = true;
+  lastMoving = null; lastHadBpm = null; updateLink(); dirty = true;
+}
+
+function pushRow(r) {
+  const t = r.t / 1000;
+  if (D.t.length && t < D.t[D.t.length - 1]) { logEvent("Device clock restarted"); KEYS.forEach(k => D[k].length = 0); }
+  const ax = r.ax / ACC_LSB, ay = r.ay / ACC_LSB, az = r.az / ACC_LSB;
+  const gx = r.gx / GYR_LSB, gy = r.gy / GYR_LSB, gz = r.gz / GYR_LSB;
+  const v = {t, ax, ay, az, gx, gy, gz,
+    bpm: r.bpm > 0 ? r.bpm : null,
+    ir: r.ir == null ? null : r.ir,
+    amag: Math.hypot(ax, ay, az), gmag: Math.hypot(gx, gy, gz),
+    pitch: Math.atan2(-ax, Math.hypot(ay, az)) * 180 / Math.PI,
+    roll: Math.atan2(ay, az) * 180 / Math.PI};
+  KEYS.forEach(k => D[k].push(v[k]));
+  if (D.t.length > MAX_SAMPLES) KEYS.forEach(k => D[k].splice(0, D.t.length - MAX_SAMPLES));
+  return v;
+}
+
+// ---------- parsing ----------
+function handleText(chunk) {
+  lineBuf += chunk;
+  const lines = lineBuf.split(/\r?\n/);
+  lineBuf = lines.pop();
+  if (lineBuf.length > 400) lineBuf = "";
+  for (const l of lines) if (l.trim()) consume(l);
+}
+
+function consume(line, replay) {
+  line = line.trim();
+  if (!replay) termLine(line);
+  if (/^time_ms/i.test(line)) return;                       // header
+  if (/^(error|warn)/i.test(line)) { logEvent(line, "var(--bad)"); return; }
+  const f = line.replace(/,$/, "").split(",").map(s => Number(s.trim()));
+  if ((f.length !== 8 && f.length !== 9) || f.some(x => !Number.isFinite(x))) { bad++; updateLink(); return; }
+  const r = {t:f[0], ax:f[1], ay:f[2], az:f[3], gx:f[4], gy:f[5], gz:f[6], bpm:f[7], ir:f.length === 9 ? f[8] : null};
+  rows++; if (!replay) rateTimes.push(performance.now());
+  if (paused && !replay) { updateLink(); return; }
+  const v = pushRow(r);
+  record.push(line.replace(/,$/, ""));
+  $("btnExport").disabled = false;
+  if (r.ir != null && !hasIr) { hasIr = true; $("irCard").hidden = false; logEvent("IR column detected"); }
+
+  const moving = Math.abs(r.gx) + Math.abs(r.gy) + Math.abs(r.gz) >= MOTION_RAW;
+  if (lastMoving !== null && moving !== lastMoving) logEvent(moving ? "Motion started" : "Sensor still");
+  lastMoving = moving;
+  const has = v.bpm !== null;
+  if (lastHadBpm !== null && has !== lastHadBpm) logEvent(has ? `Pulse locked: ${v.bpm} BPM` : "Pulse estimate lost");
+  lastHadBpm = has;
+
+  $("kBpm").textContent = has ? v.bpm : "—";
+  $("kBpmHint").textContent = has ? "median of last beats" : (r.ir != null && r.ir < 3000 ? "no finger contact" : "settling · hold still");
+  const st = $("kState"); st.textContent = moving ? "Moving" : "Still"; st.className = "value " + (moving ? "state-moving" : "state-still");
+  $("kStateHint").textContent = moving ? "beats are being rejected" : "pulse estimate allowed";
+  $("kPitch").textContent = v.pitch.toFixed(1); $("kRoll").textContent = v.roll.toFixed(1);
+  $("kAcc").textContent = v.amag.toFixed(2);
+  $("kGyro").textContent = v.gmag.toFixed(0);
+  $("kGyroHint").textContent = "|gx|+|gy|+|gz| = " + (Math.abs(r.gx) + Math.abs(r.gy) + Math.abs(r.gz)) + " raw";
+  dirty = true;
+}
+
+// ---------- logging / link ----------
+function logEvent(msg, color) {
+  const d = document.createElement("div");
+  d.innerHTML = `<span>${new Date().toLocaleTimeString()}</span>`;
+  const m = document.createElement("b"); m.style.fontWeight = 500; if (color) m.style.color = color; m.textContent = msg; d.appendChild(m);
+  $("log").prepend(d); while ($("log").children.length > 80) $("log").lastChild.remove();
+}
+const termBuf = [];
+function termLine(l) { termBuf.push(l); if (termBuf.length > 40) termBuf.shift(); $("term").textContent = termBuf.join("\n"); $("term").scrollTop = 1e9; }
+function updateLink() {
+  const now = performance.now(); rateTimes = rateTimes.filter(t => now - t < 3000);
+  $("kRate").textContent = (rateTimes.length / 3).toFixed(1); $("kRows").textContent = rows; $("kBad").textContent = bad;
+}
+setInterval(updateLink, 500);
+function setStatus(text, cls) { $("statusText").textContent = text; $("status").className = "pill " + (cls || ""); }
+function setMode(m) {
+  mode = m; const live = !!m;
+  $("btnSerial").disabled = $("btnBle").disabled = $("btnDemo").disabled = live; $("baud").disabled = live;
+  $("btnStop").disabled = !live; $("btnPause").disabled = !live;
+}
+
+// ---------- connections ----------
+let port, reader, bleDev, demoTimer;
+async function connectSerial() {
+  if (!("serial" in navigator)) { setStatus("Web Serial not supported: use Chrome or Edge"); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({baudRate: Number($("baud").value)});
+    clearData(); setMode("serial"); setStatus(`USB @ ${$("baud").value}`, "on"); logEvent("Serial connected");
+    const dec = new TextDecoder(); reader = port.readable.getReader();
+    for (;;) { const {value, done} = await reader.read(); if (done) break; if (value) handleText(dec.decode(value, {stream:true})); }
+  } catch (e) { if (e.name !== "NotFoundError") { logEvent("Serial: " + e.message, "var(--bad)"); setStatus("Serial error"); } }
+  finally { if (mode === "serial") await disconnect(); }
+}
+async function connectBle() {
+  if (!("bluetooth" in navigator)) { setStatus("Web Bluetooth not supported: use Chrome or Edge"); return; }
+  try {
+    bleDev = await navigator.bluetooth.requestDevice({filters:[{name:"NeuroPulse-ESP32"}], optionalServices:[BLE_SERVICE]});
+    bleDev.addEventListener("gattserverdisconnected", () => { if (mode === "ble") { logEvent("BLE link lost", "var(--bad)"); disconnect(); } });
+    const srv = await bleDev.gatt.connect(), svc = await srv.getPrimaryService(BLE_SERVICE), ch = await svc.getCharacteristic(BLE_DATA);
+    const dec = new TextDecoder();
+    ch.addEventListener("characteristicvaluechanged", e => handleText(dec.decode(e.target.value) + "\n"));  // one row per notification
+    await ch.startNotifications();
+    clearData(); setMode("ble"); setStatus("BLE · NeuroPulse-ESP32", "on"); logEvent("BLE connected");
+  } catch (e) { if (e.name !== "NotFoundError") { logEvent("BLE: " + e.message, "var(--bad)"); setStatus("BLE error"); } await disconnect(); }
+}
+function startDemo() {
+  clearData(); setMode("demo"); setStatus("Demo data", "demo"); logEvent("Demo started (synthetic data)");
+  let t = 0, bpm = 0;
+  demoTimer = setInterval(() => {
+    t += 100;
+    const s = t / 1000, moving = (s % 40) > 28 && (s % 40) < 34;
+    const target = (s % 40) > 6 && !moving ? 72 + 4 * Math.sin(s / 7) : 0;
+    bpm = target === 0 ? 0 : bpm === 0 ? 70 : Math.round((3 * bpm + target) / 4);
+    const n = () => (Math.random() - .5);
+    const mv = moving ? 1 : 0.05;
+    const ir = target ? 60000 + 2200 * Math.sin(2 * Math.PI * (bpm / 60) * s) + 300 * n() : 1200;
+    const row = [t,
+      Math.round(900 + 6000 * Math.sin(s * 3) * mv + 150 * n()),
+      Math.round(-500 + 4000 * Math.cos(s * 2.2) * mv + 150 * n()),
+      Math.round(16000 + 1500 * Math.sin(s * 4) * mv + 150 * n()),
+      Math.round(9000 * Math.sin(s * 5) * mv + 60 * n()),
+      Math.round(7000 * Math.cos(s * 4) * mv + 60 * n()),
+      Math.round(5000 * Math.sin(s * 6) * mv + 60 * n()),
+      bpm, Math.round(ir)];
+    consume(row.join(","));
+  }, 100);
+}
+async function disconnect() {
+  const m = mode; mode = null;
+  clearInterval(demoTimer); demoTimer = null;
+  try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch {} reader = null;
+  try { if (port) await port.close(); } catch {} port = null;
+  try { if (bleDev && bleDev.gatt.connected) bleDev.gatt.disconnect(); } catch {} bleDev = null;
+  lineBuf = ""; setMode(null); setStatus("Disconnected"); if (m) logEvent("Disconnected");
+}
+
+// ---------- toolbar ----------
+$("btnSerial").onclick = connectSerial;
+$("btnBle").onclick = connectBle;
+$("btnDemo").onclick = startDemo;
+$("btnStop").onclick = disconnect;
+$("btnPause").onclick = () => { paused = !paused; $("btnPause").textContent = paused ? "Resume" : "Pause"; logEvent(paused ? "Paused" : "Resumed"); };
+$("btnClear").onclick = () => { clearData(); $("log").innerHTML = ""; termBuf.length = 0; $("term").textContent = ""; };
+$("win").onchange = () => dirty = true;
+$("btnTheme").onclick = () => { document.documentElement.classList.toggle("light"); dirty = true; };
+$("btnLoad").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (mode) await disconnect();
+  clearData(); const txt = await f.text();
+  txt.split(/\r?\n/).forEach(l => l.trim() && consume(l, true));
+  setStatus(`Replay · ${f.name}`, "demo"); logEvent(`Loaded ${f.name}: ${rows} rows, ${bad} bad`);
+  $("win").value = "300"; e.target.value = ""; dirty = true;
+};
+$("btnExport").onclick = () => {
+  const head = hasIr ? "time_ms,ax,ay,az,gx,gy,gz,bpm,ir" : "time_ms,ax,ay,az,gx,gy,gz,bpm";
+  const url = URL.createObjectURL(new Blob([head + "\n" + record.join("\n") + "\n"], {type:"text/csv"}));
+  const a = document.createElement("a"); a.href = url; a.download = "neuropulse_esp32_" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+// ---------- charts ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const hovers = new Map();
+const CHARTS = [
+  {cv:"cBpm", lg:"lgBpm", unit:" BPM", dec:0, minSpan:20, pad:.1, series:[{k:"bpm", c:"--bpm", n:"BPM"}]},
+  {cv:"cIr",  lg:"lgIr",  unit:"", dec:0, minSpan:500, pad:.1, series:[{k:"ir", c:"--ir", n:"IR"}]},
+  {cv:"cAcc", lg:"lgAcc", unit:" g", dec:2, minSpan:.5, pad:.1, series:[{k:"ax", c:"--x", n:"ax"},{k:"ay", c:"--y", n:"ay"},{k:"az", c:"--z", n:"az"}]},
+  {cv:"cGyr", lg:"lgGyr", unit:"°/s", dec:0, minSpan:40, pad:.1, series:[{k:"gx", c:"--x", n:"gx"},{k:"gy", c:"--y", n:"gy"},{k:"gz", c:"--z", n:"gz"}]},
+  {cv:"cTilt",lg:"lgTilt",unit:"°", dec:1, minSpan:20, pad:.1, series:[{k:"pitch", c:"--pitch", n:"pitch"},{k:"roll", c:"--roll", n:"roll"}]},
+];
+CHARTS.forEach(ch => {
+  const cv = $(ch.cv);
+  cv.addEventListener("mousemove", e => { const r = cv.getBoundingClientRect(); hovers.set(ch.cv, (e.clientX - r.left) / r.width); dirty = true; });
+  cv.addEventListener("mouseleave", () => { hovers.delete(ch.cv); dirty = true; });
+});
+
+function draw(ch) {
+  const cv = $(ch.cv); if (cv.offsetParent === null) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const L = 48, R = 8, T = 6, B = 20, pw = W - L - R, ph = H - T - B;
+  const n = D.t.length, tEnd = n ? D.t[n - 1] : 0, win = Number($("win").value), tStart = tEnd - win;
+  let i0 = 0; while (i0 < n && D.t[i0] < tStart) i0++;
+  let lo = Infinity, hi = -Infinity;
+  for (const s of ch.series) for (let i = i0; i < n; i++) { const v = D[s.k][i]; if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  if (lo === Infinity) { lo = 0; hi = 1; }
+  let span = hi - lo; if (span < ch.minSpan) { const mid = (hi + lo) / 2; lo = mid - ch.minSpan / 2; hi = mid + ch.minSpan / 2; span = ch.minSpan; }
+  lo -= span * ch.pad; hi += span * ch.pad;
+  const X = t => L + (t - tStart) / win * pw, Y = v => T + (1 - (v - lo) / (hi - lo)) * ph;
+  const muted = css("--muted"), line = css("--line");
+  g.font = "11px system-ui,sans-serif"; g.fillStyle = muted; g.strokeStyle = line; g.lineWidth = 1;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g.beginPath(); g.moveTo(L, y + .5); g.lineTo(W - R, y + .5); g.stroke(); g.fillText(v.toFixed((hi - lo) < 2 ? 2 : (hi - lo) < 20 ? 1 : 0), L - 6, y); }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (let k = 0; k <= 4; k++) { const t = tStart + win * k / 4; g.fillText(k === 4 ? "now" : "-" + (win * (4 - k) / 4).toFixed(0) + "s", L + pw * k / 4, H - B + 5); }
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  for (const s of ch.series) {
+    g.strokeStyle = css(s.c); g.lineWidth = 1.6; g.lineJoin = "round"; g.beginPath(); let pen = false;
+    for (let i = i0; i < n; i++) { const v = D[s.k][i]; if (v == null) { pen = false; continue; } const x = X(D.t[i]), y = Y(v); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }
+    g.stroke();
+  }
+  g.restore();
+  // hover readout
+  const hv = hovers.get(ch.cv); let idx = n - 1;
+  if (hv != null && n) {
+    const tt = tStart + (hv * W - L) / pw * win; let best = i0, bd = Infinity;
+    for (let i = i0; i < n; i++) { const d = Math.abs(D.t[i] - tt); if (d < bd) { bd = d; best = i; } }
+    idx = best; const x = X(D.t[idx]);
+    g.strokeStyle = muted; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke(); g.setLineDash([]);
+  }
+  // legend with live/hovered values
+  $(ch.lg).innerHTML = ch.series.map(s => { const v = idx >= 0 ? D[s.k][idx] : null;
+    return `<span><i style="background:${css(s.c)}"></i>${s.n} <b>${v == null ? "—" : v.toFixed(ch.dec)}</b>${v == null ? "" : ch.unit}</span>`; }).join("") +
+    (hv != null && idx >= 0 ? `<span>t=<b>${D.t[idx].toFixed(1)}</b>s</span>` : "");
+  if (!n) { g.fillStyle = muted; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "13px system-ui,sans-serif"; g.fillText("no data yet — connect, or press Demo", L + pw / 2, T + ph / 2); }
+}
+function frame() { if (dirty) { dirty = false; CHARTS.forEach(draw); } requestAnimationFrame(frame); }
+window.addEventListener("resize", () => dirty = true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

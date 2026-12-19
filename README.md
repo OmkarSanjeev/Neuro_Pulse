@@ -11,6 +11,7 @@ An FPGA prototype that reads a wrist PPG sensor (MAX30102) and two motion sensor
 | `Driver_armdrift/` | Latest build (Dec 2026): two MPU6050s, two-arm drift test, median BPM, PPG smoother. 5,569 logic elements, +4.012 ns setup slack at 50 MHz. |
 | `Driver_armdrift/simulation/rtl/` | Self-checking testbenches: I2C with two MPU6050s, arm test, pulse and risk, full KEY1-to-risk path. |
 | `Driver/` | Earlier pulse-only build (3,671 logic elements, +3.387 ns), ESP32 BLE bridge sketch, web dashboards. |
+| `Driver/esp32_dashboard/` | Live dashboard for the ESP32 logger (`time_ms,ax,ay,az,gx,gy,gz,bpm[,ir]`): BPM, motion state, accel, gyro, tilt. USB serial, BLE, demo mode, CSV replay/export. Single offline `index.html`. |
 | `TestBench/`, `ppg/` | Earlier test projects and the MAX30102 sanity design. |
 | `model/` | Python model of the Driver_armdrift pipeline (NLMS, smoother, peak detector, interval analyser, arm-drift test, CORDIC tilt, risk fusion), synthetic-data generators, demo and unit tests. See `model/README.md`. |
 | `slides_build/` | IEEE paper presentation (`NeuroPulse_Paper_Presentation_v3.pptx`, BEC ECE template) and the scripts that generate it (`build2.js`, `wiring.py`). |
